@@ -1,0 +1,33 @@
+.env
+*.db-wal
+*.db-shm
+*.pyc
+*.log
+portfolio_chart.png
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+build/
+dist/
+*.egg-info/
+
+# Jade Local Data
+.jade/
+*.sqlite
+*.db
+*.db-journal
+config.toml
+keys.enc
+
+# OS / IDE
+.DS_Store
+.idea/
+.vscode/

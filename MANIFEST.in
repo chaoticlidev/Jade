@@ -1,0 +1,15 @@
+# Exclude legacy scripts, secrets, and other non-package files from the
+# distributed sdist/wheel so they are never shipped to PyPI.
+exclude .env
+exclude notion_stock_import.py
+exclude update_stock_prices.py
+exclude scan_options.py
+exclude ml_sandbox.py
+exclude portfolio_chart.png
+exclude SETUP.txt
+exclude financial-assistant-research.md
+exclude ideator-chat-financial assistant.md
+recursive-exclude journals *
+recursive-exclude agent_config *
+recursive-exclude config *
+recursive-exclude .github *

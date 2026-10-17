@@ -1,0 +1,30 @@
+# Jade — default configuration (jade.toml)
+# Copy to ~/.jade/config.toml and adjust to your needs.
+
+[database]
+path = "~/.jade/jade.db"
+# If set, the database is opened with SQLCipher using this passphrase.
+# Leave empty to use plaintext sqlite3.
+passphrase = ""
+
+[providers]
+# Primary quote provider: "alpha_vantage" or "yfinance"
+primary = "yfinance"
+alpha_vantage_api_key = ""
+cache_ttl_seconds = 300
+
+[portfolio]
+default_name = "default"
+base_currency = "USD"
+
+[alerts]
+enabled = false
+check_interval_minutes = 15
+channels = ["terminal"]
+
+[budget]
+default_category = "Uncategorized"
+
+[display]
+timezone = ""   # empty => auto-detect system timezone
+currency_symbol = "$"

@@ -1,0 +1,37 @@
+# Jade — Python dependencies
+# Install core with:  pip install -e .
+# Or install everything with:  pip install -r requirements.txt
+
+# ---------- Core (required for CLI + database + providers) ----------
+yfinance>=0.2.30          # Default market-data provider (live quotes/history/options)
+pandas>=2.0               # Data frames for provider/portfolio math
+numpy>=1.24               # Numerical helpers (analytics, Z-score)
+python-dotenv>=1.0        # Loads .env configuration
+requests>=2.31            # HTTP for Telegram alerts and Alpha Vantage
+cryptography>=41.0        # Used by the SQLCipher encryption path
+tomli>=2.0 ; python_version < "3.11"   # TOML config parsing on Python < 3.11
+
+# ---------- TUI (terminal dashboard) ----------
+textual>=0.40             # Textual framework for the Bloomberg-style TUI
+
+# ---------- Web UI (FastAPI dashboard) ----------
+fastapi>=0.100            # Web API framework
+uvicorn>=0.23             # ASGI server for `jade web`
+
+# ---------- Charts ----------
+matplotlib>=3.5           # Portfolio chart rendering (`jade chart`)
+
+# ---------- ML / analytics extras ----------
+scikit-learn>=1.3         # Future ML features
+pandas-ta>=0.3            # Technical analysis indicators
+
+# ---------- Telegram alerts ----------
+python-telegram-bot>=20.0 # Push alerts to Telegram
+
+# ---------- Alpha Vantage provider (optional primary) ----------
+alpha-vantage>=2.3        # Alternative market-data provider
+
+# ---------- Encrypted database (optional) ----------
+# pysqlcipher3            # SQLCipher driver for an encrypted DB.
+                          # NOTE: requires the SQLCipher C library; if unavailable,
+                          # Jade falls back to plaintext sqlite3 automatically.

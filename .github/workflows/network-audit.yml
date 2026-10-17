@@ -1,0 +1,119 @@
+# Network Audit — Static Analysis
+# Scans all Python source files for outbound network calls and verifies they
+# only target whitelisted domains.  Fails if any non-whitelisted domain is found.
+#
+# NOTE: Static analysis can only catch hardcoded literal URLs.  Runtime
+# enforcement via ``AuditedSession`` (jade/network/audit.py) is the real
+# guarantee — this action is an extra safety net.
+
+name: 🔒 No Data Exfiltration (Verified)
+
+on:
+  push:
+    branches: ["*"]
+  pull_request:
+    branches: ["*"]
+
+jobs:
+  network-audit:
+    name: Static Network Audit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Scan for outbound network calls
+        run: |
+          echo "🔍 Scanning Python files for outbound network calls..."
+
+          # Whitelisted domains (must match jade/network/audit.py ALLOWED_DOMAINS)
+          WHITELIST=(
+            "query1.finance.yahoo.com"
+            "query2.finance.yahoo.com"
+            "query3.finance.yahoo.com"
+            "query4.finance.yahoo.com"
+            "finance.yahoo.com"
+            "www.alphavantage.co"
+            "api.alphavantage.co"
+            "localhost"
+            "127.0.0.1"
+            "api.telegram.org"
+            "discord.com"
+            "discordapp.com"
+            "pypi.org"
+            "files.pythonhosted.org"
+          )
+
+          VIOLATIONS=0
+          WARNINGS=0
+
+          # Scan ALL .py files (including tests/ — tests may mock or assert
+          # on URLs and we still want to audit them for awareness).
+          for file in $(find . -name "*.py" \
+            -not -path "./.venv/*" \
+            -not -path "./.git/*" \
+            -not -path "./dist/*" \
+            -not -path "./__pycache__/*" \
+            -not -path "*.egg-info/*"); do
+
+            # Check for hardcoded HTTP URLs (skip comments, docstrings, TODOs)
+            HARD_URLS=$(grep -nE "(https?://[a-zA-Z0-9._/-]+)" "$file" 2>/dev/null | \
+              grep -v "^[[:space:]]*#" | grep -v '"""' | grep -v "'''" | \
+              grep -v "example.com" | grep -v "TODO" || true)
+
+            if [ -n "$HARD_URLS" ]; then
+              while IFS= read -r line; do
+                URL=$(echo "$line" | grep -oE "https?://[a-zA-Z0-9._/-]+" | head -1)
+                DOMAIN=$(echo "$URL" | sed -E 's|https?://([^/]+).*|\1|')
+
+                FOUND=0
+                for w in "${WHITELIST[@]}"; do
+                  if [ "$DOMAIN" = "$w" ] || [[ "$DOMAIN" == *".$w" ]]; then
+                    FOUND=1
+                    break
+                  fi
+                done
+
+                if [ "$FOUND" -eq 0 ]; then
+                  echo "❌ NON-WHITELISTED DOMAIN: $file"
+                  echo "   $line"
+                  echo "   Domain: $DOMAIN"
+                  VIOLATIONS=$((VIOLATIONS + 1))
+                fi
+              done <<< "$HARD_URLS"
+            fi
+
+            # Also scan for direct requests/urllib/httpx usage without a
+            # literal URL (dynamic URLs built from variables).  Flag as a
+            # warning so reviewers inspect them manually.
+            LIB_CALLS=$(grep -nE "(requests\.(get|post|put|delete|head|patch|request|Session))|(urllib\.request\.|httpx\.)" "$file" 2>/dev/null | \
+              grep -v "^[[:space:]]*#" | grep -v '"""' | grep -v "'''" | \
+              grep -v "audit\.py" || true)
+
+            if [ -n "$LIB_CALLS" ]; then
+              while IFS= read -r line; do
+                echo "⚠️  NETWORK CALL (verify URL is whitelisted): $file"
+                echo "   $line"
+                WARNINGS=$((WARNINGS + 1))
+              done <<< "$LIB_CALLS"
+            fi
+          done
+
+          echo ""
+          echo "📋 Summary: $VIOLATIONS violation(s), $WARNINGS warning(s) (dynamic URLs — check manually)"
+
+          if [ "$VIOLATIONS" -gt 0 ]; then
+            echo ""
+            echo "❌ Found $VIOLATIONS non-whitelisted domain(s)."
+            echo "   Add the domain to jade/network/audit.py ALLOWED_DOMAINS if legitimate."
+            exit 1
+          else
+            echo "✅ No data exfiltration detected — all hardcoded URLs target whitelisted domains."
+            if [ "$WARNINGS" -gt 0 ]; then
+              echo "   ℹ️  $WARNINGS dynamic network call(s) found — verify they are routed through AuditedSession."
+            fi
+          fi

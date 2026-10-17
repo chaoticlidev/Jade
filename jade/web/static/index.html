@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Jade</title>
+<style>
+:root {
+  --primary: #7FA98C; --secondary: #5E7E68; --accent: #8FB89C;
+  --warning: #C9A86A; --error: #C27A7A; --foreground: #EAF1EA;
+  --background: #1B2A20; --surface: #243329; --panel: #2C3B30;
+  --text-secondary: #9DBBA6; --text-muted: #6B8F6B;
+  --border-subtle: rgba(127,169,140,0.12); --border-medium: rgba(127,169,140,0.2);
+  --border-strong: rgba(127,169,140,0.35);
+  --shadow-sm: 0 1px 3px rgba(0,0,0,0.3); --shadow-md: 0 4px 12px rgba(0,0,0,0.4);
+  --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-5: 20px; --space-6: 24px;
+  --radius-sm: 6px; --radius-md: 10px; --radius-lg: 14px;
+  --radius-full: 9999px; --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: "SF Mono", "Fira Code", Consolas, monospace;
+  --sidebar-w: 240px; --transition: 250ms ease;
+}
+[data-theme="light"] {
+  --foreground: #1B2A20; --background: #F0F5F0; --surface: #E4EDE4; --panel: #FFFFFF;
+  --text-secondary: #5E7E68; --text-muted: #8FB89C;
+  --border-subtle: rgba(27,42,32,0.08); --border-medium: rgba(27,42,32,0.15);
+  --border-strong: rgba(27,42,32,0.25);
+  --shadow-sm: 0 1px 3px rgba(27,42,32,0.06); --shadow-md: 0 4px 12px rgba(27,42,32,0.08);
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: var(--font-sans); background: var(--background); color: var(--foreground); min-height: 100vh; transition: background var(--transition), color var(--transition); -webkit-font-smoothing: antialiased; }
+::-webkit-scrollbar { width: 5px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border-medium); border-radius: var(--radius-full); }
+.app { display: flex; min-height: 100vh; }
+.sidebar { width: var(--sidebar-w); background: var(--surface); border-right: 1px solid var(--border-subtle); display: flex; flex-direction: column; position: fixed; height: 100vh; z-index: 100; transition: transform var(--transition); }
+.sidebar.closed { transform: translateX(-100%); }
+.sidebar-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 99; display: none; }
+.sidebar-overlay.visible { display: block; }
+.sidebar-brand { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-5); border-bottom: 1px solid var(--border-subtle); margin-bottom: var(--space-3); }
+.brand-text { font-size: 20px; font-weight: 700; letter-spacing: -0.5px; color: var(--primary); }
+.nav-section { padding: 0 var(--space-3); margin-bottom: var(--space-3); }
+.nav-label { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 1.2px; color: var(--text-muted); padding: var(--space-2) var(--space-3); margin-bottom: 2px; }
+.nav-item { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2) var(--space-3); border-radius: var(--radius-sm); cursor: pointer; transition: all 150ms ease; color: var(--text-secondary); font-size: 14px; margin-bottom: 1px; }
+.nav-item:hover { background: var(--panel); color: var(--foreground); }
+.nav-item.active { background: var(--panel); color: var(--primary); }
+.nav-item svg { flex-shrink: 0; }
+.sidebar-footer { margin-top: auto; padding: var(--space-4) var(--space-5); border-top: 1px solid var(--border-subtle); }
+.theme-toggle { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2) var(--space-3); background: var(--panel); border-radius: var(--radius-sm); cursor: pointer; border: 1px solid var(--border-subtle); transition: all 150ms ease; width: 100%; color: var(--text-secondary); font-size: 13px; }
+.theme-toggle:hover { border-color: var(--border-medium); color: var(--foreground); }
+.main { margin-left: var(--sidebar-w); flex: 1; padding: var(--space-5) var(--space-6); max-width: calc(100vw - var(--sidebar-w)); transition: margin var(--transition); }
+.main.expanded { margin-left: 0; max-width: 100vw; }
+.page-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--space-6); min-height: 44px; }
+.page-header-left { display: flex; align-items: center; gap: var(--space-3); }
+.page-title { font-size: 24px; font-weight: 600; letter-spacing: -0.5px; }
+.header-actions { display: flex; align-items: center; gap: var(--space-3); }
+.btn { display: inline-flex; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-4); border-radius: var(--radius-sm); font-size: 13px; font-weight: 500; cursor: pointer; border: 1px solid var(--border-medium); background: var(--panel); color: var(--text-secondary); transition: all 150ms ease; font-family: inherit; }
+.btn:hover { background: var(--surface); color: var(--foreground); border-color: var(--border-strong); }
+.btn-primary { background: var(--primary); color: var(--background); border-color: var(--primary); }
+.btn-primary:hover { background: var(--accent); }
+.btn-ghost { background: transparent; border-color: transparent; }
+.btn-ghost:hover { background: var(--panel); }
+.btn-icon { padding: var(--space-2); background: transparent; border: none; cursor: pointer; color: var(--text-secondary); transition: all 150ms ease; display: flex; align-items: center; justify-content: center; border-radius: var(--radius-sm); }
+.btn-icon:hover { background: var(--panel); color: var(--foreground); }
+.card { background: var(--panel); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: var(--space-5); transition: border-color var(--transition); }
+.card:hover { border-color: var(--border-medium); }
+.card-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--space-4); }
+.card-title { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 1px; color: var(--text-muted); }
+.grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--space-5); }
+.grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-5); }
+.grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--space-5); }
+.grid-auto { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: var(--space-5); }
+.kpi-card { background: var(--panel); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: var(--space-5); transition: all var(--transition); }
+.kpi-card:hover { border-color: var(--border-medium); box-shadow: var(--shadow-sm); }
+.kpi-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 1.2px; color: var(--text-muted); margin-bottom: var(--space-2); }
+.kpi-value { font-size: 28px; font-weight: 600; letter-spacing: -1px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.kpi-change { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 600; margin-top: var(--space-2); padding: 2px 8px; border-radius: var(--radius-sm); }
+.kpi-change.positive { color: var(--primary); background: color-mix(in srgb, var(--primary) 12%, transparent); }
+.kpi-change.negative { color: var(--error); background: color-mix(in srgb, var(--error) 12%, transparent); }
+.kpi-meta { font-size: 11px; color: var(--text-muted); margin-top: var(--space-2); }
+.section { margin-bottom: var(--space-6); }
+.section-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--space-4); }
+.section-title { font-size: 16px; font-weight: 600; }
+.chart-container { position: relative; width: 100%; }
+.chart-tooltip { position: absolute; background: var(--surface); border: 1px solid var(--border-medium); border-radius: var(--radius-sm); padding: var(--space-2) var(--space-3); font-size: 12px; pointer-events: none; opacity: 0; transition: opacity 150ms ease; z-index: 10; box-shadow: var(--shadow-md); white-space: nowrap; }
+.chart-tooltip.visible { opacity: 1; }
+.data-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.data-table th { text-align: left; padding: var(--space-2) var(--space-4); font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 1px; color: var(--text-muted); border-bottom: 1px solid var(--border-subtle); white-space: nowrap; }
+.data-table td { padding: var(--space-2) var(--space-4); border-bottom: 1px solid var(--border-subtle); color: var(--text-secondary); }
+.data-table tr:hover td { background: var(--surface); }
+.data-table tr:last-child td { border-bottom: none; }
+.td-primary { font-weight: 600; color: var(--foreground); }
+.td-mono { font-family: var(--font-mono); font-size: 12px; }
+.td-positive { color: var(--primary); }
+.td-negative { color: var(--error); }
+.badge { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: var(--radius-full); font-size: 11px; font-weight: 600; }
+.badge-active { background: color-mix(in srgb, var(--primary) 12%, transparent); color: var(--primary); }
+.badge-dormant { background: color-mix(in srgb, var(--warning) 12%, transparent); color: var(--warning); }
+.badge-personal { background: color-mix(in srgb, var(--accent) 12%, transparent); color: var(--accent); }
+.badge-business { background: color-mix(in srgb, var(--primary) 12%, transparent); color: var(--primary); }
+.insight-card { background: var(--panel); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: var(--space-5); transition: all var(--transition); }
+.insight-card:hover { border-color: var(--border-medium); }
+.insight-title { font-size: 14px; font-weight: 600; margin-bottom: var(--space-2); line-height: 1.4; }
+.insight-body { font-size: 13px; color: var(--text-secondary); line-height: 1.6; }
+.goal-card { background: var(--panel); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: var(--space-5); transition: all var(--transition); }
+.goal-card:hover { border-color: var(--border-medium); }
+.goal-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--space-3); }
+.goal-name { font-size: 14px; font-weight: 600; }
+.goal-amount { font-size: 13px; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.goal-bar { height: 8px; background: var(--surface); border-radius: var(--radius-full); overflow: hidden; margin-bottom: var(--space-2); }
+.goal-fill { height: 100%; border-radius: var(--radius-full); background: var(--primary); transition: width 1s ease; }
+.goal-meta { display: flex; justify-content: space-between; font-size: 12px; color: var(--text-muted); }
+.net-worth-display { text-align: center; padding: var(--space-6); }
+.net-worth-value { font-size: 44px; font-weight: 700; letter-spacing: -2px; color: var(--primary); line-height: 1; }
+.net-worth-label { font-size: 11px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 2px; margin-top: var(--space-2); }
+.net-worth-breakdown { display: flex; justify-content: center; gap: var(--space-8); margin-top: var(--space-5); }
+.breakdown-item { text-align: center; }
+.breakdown-value { font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.breakdown-label { font-size: 10px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px; margin-top: 2px; }
+.hidden { display: none !important; }
+.view-section { animation: fadeIn 200ms ease; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+.setting-row { display: flex; justify-content: space-between; align-items: center; padding: var(--space-3) 0; border-bottom: 1px solid var(--border-subtle); }
+.setting-row:last-child { border-bottom: none; }
+.setting-label { font-size: 14px; font-weight: 500; }
+.setting-desc { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+.modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 200; display: none; align-items: center; justify-content: center; }
+.modal-overlay.visible { display: flex; }
+.modal { background: var(--panel); border: 1px solid var(--border-medium); border-radius: var(--radius-lg); padding: var(--space-6); min-width: 380px; max-width: 500px; box-shadow: var(--shadow-lg); }
+.modal-title { font-size: 18px; font-weight: 600; margin-bottom: var(--space-5); }
+.form-group { margin-bottom: var(--space-4); }
+.form-group label { display: block; font-size: 12px; font-weight: 500; color: var(--text-secondary); margin-bottom: var(--space-1); }
+.form-group input, .form-group select { width: 100%; padding: var(--space-2) var(--space-3); background: var(--background); border: 1px solid var(--border-medium); border-radius: var(--radius-sm); color: var(--foreground); font-size: 14px; font-family: inherit; outline: none; transition: border-color 150ms ease; }
+.form-group input:focus, .form-group select:focus { border-color: var(--primary); }
+.form-actions { display: flex; justify-content: flex-end; gap: var(--space-3); margin-top: var(--space-5); }
+@media (max-width: 1100px) { .grid-4 { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 800px) { .main { margin-left: 0; max-width: 100vw; padding: var(--space-4); } .grid-3 { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 600px) { .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; } .net-worth-breakdown { flex-wrap: wrap; gap: var(--space-4); } }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="sidebar-overlay" id="sidebar-overlay" onclick="toggleSidebar()"></div>
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-brand">
+      <svg width="28" height="28" viewBox="0 0 28 28" fill="none"><rect x="2" y="2" width="24" height="24" rx="6" fill="var(--primary)" opacity="0.2"/><rect x="6" y="6" width="16" height="16" rx="4" fill="var(--primary)" opacity="0.4"/><rect x="10" y="10" width="8" height="8" rx="2" fill="var(--primary)"/></svg>
+      <span class="brand-text">Jade</span>
+    </div>
+    <div class="nav-section">
+      <div class="nav-label">Overview</div>
+      <div class="nav-item active" data-view="dashboard" onclick="switchView('dashboard')"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg><span>Dashboard</span></div>
+      <div class="nav-item" data-view="portfolio" onclick="switchView('portfolio')"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="20" x2="12" y2="10"/><line x1="18" y1="20" x2="18" y2="4"/><line x1="6" y1="20" x2="6" y2="16"/></svg><span>Portfolio</span></div>
+      <div class="nav-item" data-view="spending" onclick="switchView('spending')"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg><span>Spending</span></div>
+      <div class="nav-item" data-view="networth" onclick="switchView('networth')"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23,6 13.5,15.5 8.5,10.5 1,18"/><polyline points="17,6 23,6 23,12"/></svg><span>Net Worth</span></div>
+    </div>
+    <div class="nav-section">
+      <div class="nav-label">Planning</div>
+      <div class="nav-item" data-view="goals" onclick="switchView('goals')"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg><span>Goals</span></div>
+      <div class="nav-item" data-view="budget" onclick="switchView('budget')"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg><span>Budget</span></div>
+      <div class="nav-item" data-view="subscriptions" onclick="switchView('subscriptions')"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23,4 23,10 17,10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg><span>Subscriptions</span></div>
+    </div>
+    <div class="nav-section">
+      <div class="nav-label">Data</div>
+      <div class="nav-item" data-view="settings" onclick="switchView('settings')"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span>Settings</span></div>
+    </div>
+    <div class="sidebar-footer">
+      <div class="theme-toggle" onclick="toggleTheme()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        <span id="theme-label">Dark</span>
+      </div>
+    </div>
+  </aside>
+  <main class="main" id="main-content">
+    <div class="page-header">
+      <div class="page-header-left">
+        <button class="btn-icon" onclick="toggleSidebar()"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg></button>
+        <h1 class="page-title" id="page-title">Dashboard</h1>
+      </div>
+      <div class="header-actions" id="header-actions"></div>
+    </div>
+
+    <div id="view-dashboard" class="view-section">
+      <div id="dashboard-grid" class="grid-4">
+        <div class="kpi-card"><div class="kpi-label">Net Worth</div><div class="kpi-value" id="dash-net-worth">--</div><div class="kpi-meta">Loading...</div></div>
+        <div class="kpi-card"><div class="kpi-label">Portfolio Value</div><div class="kpi-value" id="dash-portfolio">--</div><div class="kpi-meta">Loading...</div></div>
+        <div class="kpi-card"><div class="kpi-label">Monthly Spending</div><div class="kpi-value" id="dash-spending">--</div><div class="kpi-meta">Loading...</div></div>
+        <div class="kpi-card"><div class="kpi-label">Active Subscriptions</div><div class="kpi-value" id="dash-subs">--</div><div class="kpi-meta">Loading...</div></div>
+      </div>
+      <div class="section">
+        <div class="section-header"><h2 class="section-title">Insights &amp; Suggestions</h2></div>
+        <div class="grid-auto">
+          <div class="insight-card"><div class="insight-title">Portfolio Health</div><div class="insight-body" id="insight-health">Calculating...</div></div>
+          <div class="insight-card"><div class="insight-title">Top Performer</div><div class="insight-body" id="insight-top">Calculating...</div></div>
+          <div class="insight-card"><div class="insight-title">Spending Trend</div><div class="insight-body" id="insight-spend">Calculating...</div></div>
+          <div class="insight-card"><div class="insight-title">Goal Progress</div><div class="insight-body" id="insight-goals">Calculating...</div></div>
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="card"><div class="card-header"><span class="card-title">Asset Allocation</span></div><div id="dash-alloc">Loading...</div></div>
+        <div class="card"><div class="card-header"><span class="card-title">Recent Transactions</span></div><table class="data-table"><thead><tr><th>Date</th><th>Amount</th><th>Category</th></tr></thead><tbody id="dash-txns"></tbody></table></div>
+      </div>
+    </div>
+
+    <div id="view-portfolio" class="view-section hidden">
+      <div class="grid-4">
+        <div class="kpi-card"><div class="kpi-label">Total Value</div><div class="kpi-value" id="pf-total">--</div><div class="kpi-meta" id="pf-meta">Loading...</div></div>
+        <div class="kpi-card"><div class="kpi-label">Total Gain/Loss</div><div class="kpi-value" id="pf-gain">--</div><div class="kpi-meta" id="pf-gain-meta">Loading...</div></div>
+        <div class="kpi-card"><div class="kpi-label">Sharpe Ratio</div><div class="kpi-value" id="pf-sharpe">--</div><div class="kpi-meta">Risk-adjusted return</div></div>
+        <div class="kpi-card"><div class="kpi-label">Max Drawdown</div><div class="kpi-value" id="pf-drawdown">--</div><div class="kpi-meta">Largest peak-to-trough</div></div>
+      </div>
+      <div class="card">
+        <div class="card-header"><span class="card-title">Positions</span></div>
+        <table class="data-table"><thead><tr><th>Symbol</th><th>Qty</th><th>Price</th><th>Value</th><th>Cost Basis</th><th>Gain/Loss</th><th>Chg%</th><th>Sharpe</th><th></th></tr></thead><tbody id="pf-positions"></tbody></table>
+      </div>
+    </div>
+
+    <div id="view-spending" class="view-section hidden">
+      <div class="grid-3">
+        <div class="kpi-card"><div class="kpi-label">Total Spend</div><div class="kpi-value" id="spend-total">--</div><div class="kpi-meta" id="spend-total-meta">Loading...</div></div>
+        <div class="kpi-card"><div class="kpi-label">Top Category</div><div class="kpi-value" id="spend-top-cat">--</div><div class="kpi-meta" id="spend-top-amt">Loading...</div></div>
+        <div class="kpi-card"><div class="kpi-label">Transactions</div><div class="kpi-value" id="spend-count">--</div><div class="kpi-meta">Total entries</div></div>
+      </div>
+      <div class="card">
+        <div class="card-header"><span class="card-title">Expenses</span></div>
+        <table class="data-table"><thead><tr><th>Date</th><th>Amount</th><th>Category</th><th>Description</th><th></th></tr></thead><tbody id="expenses-table"></tbody></table>
+      </div>
+    </div>
+
+    <div id="view-budget" class="view-section hidden">
+      <div class="card">
+        <div class="card-header"><span class="card-title">Spending by Category</span></div>
+        <div id="budget-categories"></div>
+      </div>
+    </div>
+
+    <div id="view-networth" class="view-section hidden">
+      <div class="card"><div class="net-worth-display"><div class="net-worth-value" id="nw-total">--</div><div class="net-worth-label">Total Net Worth</div><div class="net-worth-breakdown" id="nw-breakdown"></div></div></div>
+    </div>
+
+    <div id="view-goals" class="view-section hidden">
+      <div class="grid-2" id="goals-grid"></div>
+    </div>
+
+    <div id="view-subscriptions" class="view-section hidden">
+      <div class="card" id="subs-content"><div style="padding:var(--space-4);color:var(--text-muted);text-align:center;">Subscription data is analyzed via the CLI. Run <code style="background:var(--surface);padding:2px 6px;border-radius:3px;">jade briefing</code> to see subscription insights.</div></div>
+    </div>
+
+    <div id="view-settings" class="view-section hidden">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header"><span class="card-title">Appearance</span></div>
+          <div class="setting-row">
+            <div><div class="setting-label">Light Mode</div><div class="setting-desc">Switch between dark and light themes</div></div>
+            <div onclick="toggleTheme()" style="display:flex;align-items:center;gap:var(--space-2);cursor:pointer;padding:var(--space-1) var(--space-2);border-radius:var(--radius-sm);background:var(--surface);font-size:13px;color:var(--text-secondary);"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg><span id="settings-theme-label">Dark</span></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header"><span class="card-title">Data &amp; Privacy</span></div>
+          <div class="setting-row"><div><div class="setting-label">Database Encryption</div><div class="setting-desc">AES-256 via SQLCipher</div></div><span class="badge badge-active">Enabled</span></div>
+          <div class="setting-row"><div><div class="setting-label">Auto-backup</div><div class="setting-desc">Daily to ~/.jade/backups</div></div><span class="badge badge-active">Enabled</span></div>
+        </div>
+        <div class="card">
+          <div class="card-header"><span class="card-title">AI &amp; Integrations</span></div>
+          <div class="setting-row"><div><div class="setting-label">Local Ollama</div><div class="setting-desc">llama3.2:3b on localhost:11434</div></div><span class="badge badge-active">Connected</span></div>
+          <div class="setting-row"><div><div class="setting-label">Telegram Alerts</div><div class="setting-desc">Price thresholds &amp; weekly summaries</div></div><span class="badge badge-dormant">Disabled</span></div>
+        </div>
+        <div class="card">
+          <div class="card-header"><span class="card-title">Data Import</span></div>
+          <div class="setting-row">
+            <div><div class="setting-label">Import Holdings</div><div class="setting-desc">CSV with columns: Ticker, Shares, Cost Basis, Purchase Date</div></div>
+            <input type="file" accept=".csv" id="csv-holdings" class="csv-input" onchange="uploadCSV('holdings', this)" style="display:none">
+            <button class="btn" onclick="document.getElementById('csv-holdings').click()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17,8 12,3 7,8"/><line x1="12" y1="3" x2="12" y2="15"/></svg> Upload CSV</button>
+          </div>
+          <div class="setting-row" style="border-bottom:none">
+            <div><div class="setting-label">Import Expenses</div><div class="setting-desc">CSV with columns: Date, Amount, Category, Description, Account</div></div>
+            <input type="file" accept=".csv" id="csv-expenses" class="csv-input" onchange="uploadCSV('expenses', this)" style="display:none">
+            <button class="btn" onclick="document.getElementById('csv-expenses').click()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17,8 12,3 7,8"/><line x1="12" y1="3" x2="12" y2="15"/></svg> Upload CSV</button>
+          </div>
+          <div id="import-status" style="padding:var(--space-2) 0;font-size:13px;color:var(--text-muted);display:none;"></div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<div class="modal-overlay" id="modal-overlay" onclick="closeModal(event)">
+  <div class="modal" id="modal-content">
+    <div class="modal-title" id="modal-title"></div>
+    <div id="modal-body"></div>
+    <div class="form-actions">
+      <button class="btn" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" id="modal-submit" onclick="modalSubmit()">Save</button>
+    </div>
+  </div>
+</div>
+
+<script>
+let currentView = 'dashboard';
+
+function toggleSidebar() {
+  document.getElementById('sidebar').classList.toggle('closed');
+  document.getElementById('main-content').classList.toggle('expanded');
+  document.getElementById('sidebar-overlay').classList.toggle('visible');
+}
+
+function switchView(name) {
+  currentView = name;
+  document.querySelectorAll('.view-section').forEach(el => el.classList.add('hidden'));
+  const target = document.getElementById('view-' + name);
+  if (target) target.classList.remove('hidden');
+  document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+  const navItem = document.querySelector('.nav-item[data-view="' + name + '"]');
+  if (navItem) navItem.classList.add('active');
+  const titles = { dashboard:'Dashboard', portfolio:'Portfolio', spending:'Spending', networth:'Net Worth', goals:'Goals', budget:'Budget', subscriptions:'Subscriptions', settings:'Settings' };
+  document.getElementById('page-title').textContent = titles[name] || 'Dashboard';
+  const ha = document.getElementById('header-actions');
+  ha.innerHTML = '';
+  if (name === 'portfolio') ha.innerHTML = '<button class="btn btn-primary" onclick="openAddPosition()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg> Add Position</button>';
+  if (name === 'spending') ha.innerHTML = '<button class="btn btn-primary" onclick="openAddExpense()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg> Add Expense</button>';
+  if (name === 'goals') ha.innerHTML = '<button class="btn btn-primary" onclick="openAddGoal()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg> Add Goal</button>';
+  loadView(name);
+}
+
+function loadView(name) {
+  if (name === 'dashboard') loadDashboard();
+  if (name === 'portfolio') loadPortfolio();
+  if (name === 'spending') loadSpending();
+  if (name === 'budget') loadBudget();
+  if (name === 'networth') loadNetWorth();
+  if (name === 'goals') loadGoals();
+}
+
+function toggleTheme() {
+  const body = document.body;
+  const isDark = body.getAttribute('data-theme') !== 'light';
+  body.setAttribute('data-theme', isDark ? 'light' : 'dark');
+  const label = isDark ? 'Light' : 'Dark';
+  document.getElementById('theme-label').textContent = label;
+  document.getElementById('settings-theme-label').textContent = label;
+}
+
+function api(path, opts) {
+  return fetch(path, opts || {}).then(r => r.ok ? r.json() : r.json().then(e => { throw new Error(e.detail || 'API error'); }));
+}
+
+function openModal(title, bodyHtml) {
+  document.getElementById('modal-title').textContent = title;
+  document.getElementById('modal-body').innerHTML = bodyHtml;
+  document.getElementById('modal-overlay').classList.add('visible');
+}
+function closeModal(e) {
+  if (e && e.target !== document.getElementById('modal-overlay') && e.target.closest('.modal') === null) return;
+  if (e && e.target !== document.getElementById('modal-overlay')) return;
+  document.getElementById('modal-overlay').classList.remove('visible');
+}
+let modalCb = null;
+function modalSubmit() {
+  if (modalCb) modalCb();
+}
+
+function openAddPosition() {
+  openModal('Add Position', `
+    <div class="form-group"><label>Symbol</label><input id="f-symbol" placeholder="AAPL"></div>
+    <div class="form-group"><label>Quantity</label><input id="f-qty" type="number" step="any" value="1"></div>
+    <div class="form-group"><label>Cost Basis (per share)</label><input id="f-cost" type="number" step="0.01" value="0"></div>
+    <div class="form-group"><label>Purchase Date</label><input id="f-date" type="date"></div>
+  `);
+  modalCb = async () => {
+    await api('/api/portfolio/positions', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({
+      symbol: document.getElementById('f-symbol').value.toUpperCase(),
+      quantity: parseFloat(document.getElementById('f-qty').value) || 1,
+      cost_basis: parseFloat(document.getElementById('f-cost').value) || 0,
+      purchase_date: document.getElementById('f-date').value || null
+    })});
+    closeModal(); loadPortfolio();
+  };
+}
+
+function openAddExpense() {
+  openModal('Add Expense', `
+    <div class="form-group"><label>Date</label><input id="f-date" type="date" value="${new Date().toISOString().slice(0,10)}"></div>
+    <div class="form-group"><label>Amount</label><input id="f-amt" type="number" step="0.01" placeholder="49.99"></div>
+    <div class="form-group"><label>Category</label><input id="f-cat" placeholder="Food, Transport, etc."></div>
+    <div class="form-group"><label>Description</label><input id="f-desc" placeholder="What was this for?"></div>
+  `);
+  modalCb = async () => {
+    await api('/api/expenses', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({
+      date: document.getElementById('f-date').value,
+      amount: parseFloat(document.getElementById('f-amt').value) || 0,
+      category: document.getElementById('f-cat').value || null,
+      description: document.getElementById('f-desc').value
+    })});
+    closeModal(); loadSpending();
+  };
+}
+
+function openAddGoal() {
+  openModal('Add Goal', `
+    <div class="form-group"><label>Goal Name</label><input id="f-gname" placeholder="Emergency Fund"></div>
+    <div class="form-group"><label>Target Amount</label><input id="f-gtarget" type="number" step="0.01" value="10000"></div>
+    <div class="form-group"><label>Current Amount</label><input id="f-gcurrent" type="number" step="0.01" value="0"></div>
+  `);
+  modalCb = async () => {
+    await api('/api/goals', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({
+      name: document.getElementById('f-gname').value,
+      target: parseFloat(document.getElementById('f-gtarget').value) || 10000,
+      current: parseFloat(document.getElementById('f-gcurrent').value) || 0
+    })});
+    closeModal(); loadGoals();
+  };
+}
+
+function loadDashboard() {
+  api('/api/portfolio').then(d => {
+    document.getElementById('dash-net-worth').textContent = '$' + d.total_value.toLocaleString(undefined, {minimumFractionDigits:2});
+    document.getElementById('dash-portfolio').textContent = '$' + d.total_value.toLocaleString(undefined, {minimumFractionDigits:2});
+    const gain = d.total_gain;
+    document.querySelector('#dash-portfolio').parentElement.querySelector('.kpi-meta').textContent = gain >= 0 ? 'Gain: +$' + gain.toLocaleString() : 'Loss: -$' + Math.abs(gain).toLocaleString();
+    const alloc = d.positions.map(p => p.symbol + ': ' + (p.value / (d.total_value || 1) * 100).toFixed(1) + '%').join(', ');
+    document.getElementById('dash-alloc').innerHTML = '<div style="font-size:13px;color:var(--text-secondary);line-height:1.8;">' + alloc || 'No positions' + '</div>';
+    let best = d.positions.reduce((a, b) => (a.change_percent || 0) > (b.change_percent || 0) ? a : b, d.positions[0] || {});
+    document.getElementById('insight-health').textContent = d.positions.length + ' positions tracked. ' + (gain >= 0 ? 'Portfolio is up +' + d.total_gain_percent.toFixed(2) + '%' : 'Portfolio is down ' + d.total_gain_percent.toFixed(2) + '%') + '.';
+    document.getElementById('insight-top').textContent = best && best.symbol ? best.symbol + ' is the top performer at ' + (best.change_percent || 0).toFixed(2) + '% ($' + (best.value || 0).toLocaleString() + ').' : 'No positions yet.';
+  }).catch(() => {});
+  api('/api/expenses').then(d => {
+    const total = d.reduce((s, e) => s + Math.abs(e.amount), 0);
+    document.getElementById('dash-spending').textContent = '$' + total.toLocaleString(undefined, {minimumFractionDigits:2});
+    document.querySelector('#dash-spending').parentElement.querySelector('.kpi-meta').textContent = d.length + ' transactions';
+    document.getElementById('insight-spend').textContent = d.length + ' transactions totaling $' + total.toLocaleString(undefined, {minimumFractionDigits:2}) + '.';
+    const tbody = document.getElementById('dash-txns');
+    tbody.innerHTML = '';
+    d.slice(0, 5).forEach(e => {
+      const cls = e.amount >= 0 ? 'td-positive' : '';
+      tbody.innerHTML += '<tr><td class="td-mono">' + e.date + '</td><td class="td-mono ' + cls + '">' + (e.amount >= 0 ? '+' : '') + '$' + Math.abs(e.amount).toFixed(2) + '</td><td>' + e.category + '</td></tr>';
+    });
+  }).catch(() => {});
+  api('/api/goals').then(d => {
+    const pct = d.length > 0 ? (d.reduce((s, g) => s + (g.current / (g.target || 1)) * 100, 0) / d.length).toFixed(0) : 0;
+    document.getElementById('insight-goals').textContent = d.length + ' goals tracked. Average progress: ' + pct + '%.';
+  }).catch(() => {});
+}
+
+function loadPortfolio() {
+  api('/api/portfolio').then(d => {
+    document.getElementById('pf-total').textContent = '$' + d.total_value.toLocaleString(undefined, {minimumFractionDigits:2});
+    document.getElementById('pf-meta').textContent = d.positions.length + ' positions';
+    const gainEl = document.getElementById('pf-gain');
+    const gain = d.total_gain;
+    gainEl.textContent = (gain >= 0 ? '+' : '') + '$' + gain.toLocaleString(undefined, {minimumFractionDigits:2});
+    gainEl.style.color = gain >= 0 ? 'var(--primary)' : 'var(--error)';
+    document.getElementById('pf-gain-meta').textContent = (gain >= 0 ? '+' : '') + d.total_gain_percent.toFixed(2) + '% total return';
+    const tbody = document.getElementById('pf-positions');
+    tbody.innerHTML = '';
+    d.positions.forEach(p => {
+      const gc = p.gain_loss >= 0 ? 'td-positive' : 'td-negative';
+      const cc = p.change_percent >= 0 ? 'td-positive' : 'td-negative';
+      tbody.innerHTML += '<tr><td class="td-primary">' + p.symbol + '</td><td class="td-mono">' + p.quantity + '</td><td class="td-mono">$' + (p.price || 0).toFixed(2) + '</td><td class="td-mono td-primary">$' + (p.value || 0).toLocaleString() + '</td><td class="td-mono">$' + (p.cost_basis || 0).toFixed(2) + '</td><td class="td-mono ' + gc + '">$' + (p.gain_loss || 0).toLocaleString() + '</td><td class="td-mono ' + cc + '">' + (p.change_percent >= 0 ? '+' : '') + (p.change_percent || 0).toFixed(2) + '%</td><td class="td-mono">--</td>' +
+        '<td><button class="btn btn-ghost" style="padding:2px 6px;font-size:11px;color:var(--error);" onclick="deletePosition(\'' + p.symbol + '\')">Delete</button></td></tr>';
+    });
+  }).catch(() => {});
+  api('/api/portfolio/analytics').then(d => {
+    const syms = Object.keys(d.metrics || {});
+    if (syms.length > 0) {
+      let avgSharpe = syms.reduce((s, k) => s + (d.metrics[k].sharpe || 0), 0) / syms.length;
+      let avgDD = syms.reduce((s, k) => s + Math.abs(d.metrics[k].max_drawdown || 0), 0) / syms.length;
+      document.getElementById('pf-sharpe').textContent = avgSharpe.toFixed(2);
+      document.getElementById('pf-sharpe').style.color = avgSharpe >= 1 ? 'var(--primary)' : avgSharpe >= 0 ? 'var(--warning)' : 'var(--error)';
+      document.getElementById('pf-drawdown').textContent = '-' + (avgDD * 100).toFixed(1) + '%';
+      document.getElementById('pf-drawdown').style.color = 'var(--warning)';
+      const tbody = document.getElementById('pf-positions');
+      if (tbody.rows.length > 0) {
+        for (let i = 0; i < tbody.rows.length; i++) {
+          const sym = tbody.rows[i].cells[0].textContent;
+          const m = d.metrics[sym];
+          if (m) tbody.rows[i].cells[7].textContent = m.sharpe.toFixed(2);
+        }
+      }
+    }
+  }).catch(() => {});
+}
+
+function deletePosition(symbol) {
+  if (!confirm('Remove ' + symbol + '?')) return;
+  api('/api/portfolio/positions/' + symbol, { method:'DELETE' }).then(() => loadPortfolio()).catch(() => {});
+}
+
+function loadSpending() {
+  api('/api/expenses').then(d => {
+    const total = d.reduce((s, e) => s + Math.abs(e.amount), 0);
+    document.getElementById('spend-total').textContent = '$' + total.toLocaleString(undefined, {minimumFractionDigits:2});
+    document.getElementById('spend-total-meta').textContent = 'All time';
+    document.getElementById('spend-count').textContent = d.length;
+    const byCat = {};
+    d.forEach(e => { byCat[e.category] = (byCat[e.category] || 0) + Math.abs(e.amount); });
+    const sorted = Object.entries(byCat).sort((a, b) => b[1] - a[1]);
+    document.getElementById('spend-top-cat').textContent = sorted[0] ? sorted[0][0] : '--';
+    document.getElementById('spend-top-amt').textContent = sorted[0] ? '$' + sorted[0][1].toLocaleString() : '';
+    const tbody = document.getElementById('expenses-table');
+    tbody.innerHTML = '';
+    d.forEach(e => {
+      const cls = e.amount >= 0 ? 'td-positive' : '';
+      tbody.innerHTML += '<tr><td class="td-mono">' + e.date + '</td><td class="td-mono ' + cls + '">' + (e.amount >= 0 ? '+' : '') + '$' + Math.abs(e.amount).toFixed(2) + '</td><td>' + e.category + '</td><td style="color:var(--text-muted);max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + (e.description || '') + '</td>' +
+        '<td><button class="btn btn-ghost" style="padding:2px 6px;font-size:11px;color:var(--error);" onclick="deleteExpense(' + e.id + ')">Delete</button></td></tr>';
+    });
+  }).catch(() => {});
+}
+
+function deleteExpense(id) {
+  if (!confirm('Delete this expense?')) return;
+  api('/api/expenses/' + id, { method:'DELETE' }).then(() => loadSpending()).catch(() => {});
+}
+
+function loadBudget() {
+  api('/api/expenses/categories').then(d => {
+    const cats = d.categories || {};
+    const entries = Object.entries(cats).sort((a, b) => b[1] - a[1]);
+    const total = entries.reduce((s, e) => s + Math.abs(e[1]), 0);
+    const container = document.getElementById('budget-categories');
+    container.innerHTML = '';
+    if (entries.length === 0) {
+      container.innerHTML = '<div style="padding:var(--space-4);color:var(--text-muted);text-align:center;">No expenses yet. Add some from the Spending view.</div>';
+      return;
+    }
+    entries.forEach(([cat, amt]) => {
+      const pct = (Math.abs(amt) / total * 100).toFixed(1);
+      container.innerHTML += '<div style="margin-bottom:var(--space-3);"><div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px;"><span>' + cat + '</span><span style="color:var(--foreground);font-weight:600;">$' + Math.abs(amt).toLocaleString(undefined, {minimumFractionDigits:2}) + ' (' + pct + '%)</span></div><div class="goal-bar"><div class="goal-fill" style="width:' + pct + '%"></div></div></div>';
+    });
+  }).catch(() => {});
+}
+
+function loadNetWorth() {
+  api('/api/portfolio').then(d => {
+    const total = d.total_value || 0;
+    document.getElementById('nw-total').textContent = '$' + total.toLocaleString(undefined, {minimumFractionDigits:2});
+    const bd = document.getElementById('nw-breakdown');
+    bd.innerHTML = '';
+    d.positions.forEach(p => {
+      bd.innerHTML += '<div class="breakdown-item"><div class="breakdown-value" style="color:var(--primary)">$' + (p.value || 0).toLocaleString() + '</div><div class="breakdown-label">' + p.symbol + '</div></div>';
+    });
+  }).catch(() => {});
+}
+
+function loadGoals() {
+  api('/api/goals').then(d => {
+    const grid = document.getElementById('goals-grid');
+    grid.innerHTML = '';
+    if (d.length === 0) {
+      grid.innerHTML = '<div style="grid-column:1/-1;padding:var(--space-6);color:var(--text-muted);text-align:center;">No goals set. Add one to track progress.</div>';
+      return;
+    }
+    d.forEach(g => {
+      const pct = g.target > 0 ? Math.min(100, (g.current / g.target) * 100) : 0;
+      grid.innerHTML += '<div class="goal-card"><div class="goal-header"><span class="goal-name">' + g.name + '</span><span class="goal-amount">$' + (g.current || 0).toLocaleString() + ' / $' + (g.target || 0).toLocaleString() + '</span></div><div class="goal-bar"><div class="goal-fill" style="width:' + pct + '%"></div></div><div class="goal-meta"><span>' + pct.toFixed(0) + '% complete</span><button class="btn btn-ghost" style="padding:1px 8px;font-size:11px;" onclick="updateGoal(\'' + g.name + '\')">Update</button></div></div>';
+    });
+  }).catch(() => {});
+}
+
+function updateGoal(name) {
+  openModal('Update ' + name, '<div class="form-group"><label>Current Amount</label><input id="f-gu" type="number" step="0.01" placeholder="Enter current amount"></div>');
+  modalCb = async () => {
+    await api('/api/goals/' + encodeURIComponent(name), { method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ current: parseFloat(document.getElementById('f-gu').value) || 0 }) });
+    closeModal(); loadGoals();
+  };
+}
+
+function uploadCSV(kind, input) {
+  const file = input.files[0];
+  if (!file) return;
+  const status = document.getElementById('import-status');
+  status.style.display = 'block';
+  status.innerHTML = 'Uploading...';
+  status.style.color = 'var(--text-muted)';
+  const form = new FormData();
+  form.append('file', file);
+  fetch('/api/import/' + kind, { method:'POST', body:form })
+    .then(r => r.ok ? r.json() : r.json().then(e => { throw new Error(e.detail || 'Import failed'); }))
+    .then(d => {
+      status.innerHTML = 'Imported ' + d.imported + ' ' + kind + ' row(s).';
+      status.style.color = 'var(--primary)';
+      input.value = '';
+      loadDashboard();
+    })
+    .catch(e => {
+      status.innerHTML = 'Error: ' + e.message;
+      status.style.color = 'var(--error)';
+      input.value = '';
+    });
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  loadDashboard();
+});
+</script>
+</body>
+</html>
