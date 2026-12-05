@@ -13,7 +13,7 @@ def apply_retention(conn: sqlite3.Connection, now: datetime | None = None) -> di
     """Run retention cleanup and return a summary of affected rows.
 
     - price_history: keep daily for 1 year, weekly for 5 years, monthly forever
-    - expenses: kept forever
+    - transactions: kept forever (including migrated beta expenses)
     - alerts: archive (delete) triggered alerts after 30 days
     """
     now = now or datetime.now()

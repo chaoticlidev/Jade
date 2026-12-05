@@ -7,41 +7,113 @@ invoked by Big Boss) and ``jade.main`` (installed ``jade`` command).
 from __future__ import annotations
 
 import math
+import os
 import sys
 from datetime import datetime
 from io import StringIO
+from pathlib import Path
 
 from .config import JadeConfig
-from .database.connection import get_connection, init_schema
 from .data import DataCache, ProviderManager, YFinanceProvider
 from .data.providers.alpha_vantage import AlphaVantageProvider
+from .database.connection import get_connection, init_schema
+from .logging_setup import configure_logging
 from .portfolio import PortfolioStore
+from .security import KeyManager
+
+MODEL_KEY_NAMES = {
+    "openai": "OPENAI_API_KEY",
+    "openrouter": "OPENROUTER_API_KEY",
+    "anthropic": "ANTHROPIC_API_KEY",
+    "deepseek": "DEEPSEEK_API_KEY",
+    "nvidia": "NVIDIA_API_KEY",
+    "glm": "GLM_API_KEY",
+    "kimi": "KIMI_API_KEY",
+    "qwen": "QWEN_API_KEY",
+    "mistral": "MISTRAL_API_KEY",
+    "google": "GOOGLE_API_KEY",
+    "groq": "GROQ_API_KEY",
+    "ant_ling": "ANT_LING_API_KEY",
+    "custom": "CUSTOM_OPENAI_API_KEY",
+}
+
+
+def build_model_chain(cfg: JadeConfig | None = None, keys=None):
+    """Assemble the configured AI provider chain with limits and cost tracking."""
+    from .ai.errors import ProviderUnavailableError
+    from .ai.providers import (
+        ALL_ADAPTERS,
+        CostTracker,
+        ProviderChain,
+        RateLimiter,
+    )
+
+    cfg = cfg or JadeConfig.load()
+    keys = keys or KeyManager(config_dir=Path(cfg.keystore_path).parent)
+    factories = {adapter.name: adapter for adapter in ALL_ADAPTERS}
+    providers = []
+
+    ordered = list(cfg.ai_default_chain)
+    if cfg.ai_provider and cfg.ai_provider not in ordered:
+        ordered.insert(0, cfg.ai_provider)
+    elif cfg.ai_provider in ordered:
+        ordered.remove(cfg.ai_provider)
+        ordered.insert(0, cfg.ai_provider)
+
+    for name in ordered:
+        factory = factories.get(name)
+        if factory is None:
+            continue
+        api_key = keys.get(MODEL_KEY_NAMES.get(name, f"{name.upper()}_API_KEY")) or ""
+        kwargs = {"api_key": api_key, "timeout": cfg.ai_request_timeout_seconds}
+        if name == cfg.ai_provider and cfg.ai_model:
+            kwargs["model"] = cfg.ai_model
+        if name == "custom":
+            kwargs["base_url"] = os.getenv("CUSTOM_OPENAI_BASE_URL", "")
+        try:
+            providers.append(factory(**kwargs))
+        except ProviderUnavailableError:
+            # A provider with no endpoint or key is simply absent from the chain.
+            continue
+
+    return ProviderChain(
+        providers,
+        rate_limiter=RateLimiter(cfg.ai_rate_limits),
+        cost_tracker=CostTracker(cfg.ai_cost_path, cfg.ai_monthly_budget_usd),
+    )
 
 
 def build_context(cfg: JadeConfig | None = None, audit_network: bool = False):
-    """Build (conn, store, provider) from configuration.
+    """Build ``(conn, store, provider, cfg)`` from configuration.
 
-    When *audit_network* is True, all outbound HTTP traffic is routed through
-    an ``AuditedSession`` that logs every request to ``~/.jade/network_audit.log``.
+    Every network caller receives a ``SecureAuditedSession``. Auditing is
+    enabled with *audit_network*, but the HTTPS/host boundary is always on.
     """
     cfg = cfg or JadeConfig.load()
+    configure_logging(cfg.log_db_path)
+
+    from .network import SecureAuditedSession
+
+    session = SecureAuditedSession(
+        allowed_hosts=cfg.allowed_hosts,
+        enforce_https=cfg.enforce_https,
+        allow_localhost_http=cfg.allow_localhost_http,
+        audit_enabled=audit_network,
+        enforce_whitelist=audit_network,
+    )
+
+    keys = KeyManager(config_dir=Path(cfg.keystore_path).parent)
+    alpha_key = cfg.alpha_vantage_api_key or keys.get("ALPHA_VANTAGE_API_KEY") or ""
+    cfg.model_chain = build_model_chain(cfg, keys)
+
     conn = get_connection(cfg.resolved_db_path(), cfg.db_passphrase)
     init_schema(conn)
     cache = DataCache(ttl_seconds=cfg.cache_ttl_seconds)
 
-    # Build an audited session for all network callers when audit is enabled.
-    audited_session = None
-    if audit_network:
-        try:
-            from .network.audit import AuditedSession
-            audited_session = AuditedSession()
-        except ImportError:
-            pass  # requests not installed; providers will fall back to their own sessions
-
     providers = []
-    if cfg.primary_provider == "alpha_vantage" and cfg.alpha_vantage_api_key:
-        providers.append(AlphaVantageProvider(cfg.alpha_vantage_api_key, session=audited_session))
-    providers.append(YFinanceProvider(audit_network=audit_network, session=audited_session))
+    if cfg.primary_provider == "alpha_vantage" and alpha_key:
+        providers.append(AlphaVantageProvider(alpha_key, session=session))
+    providers.append(YFinanceProvider(audit_network=False, session=session))
     manager = ProviderManager(providers, cache=cache)
     store = PortfolioStore(conn, provider=manager)
     return conn, store, manager, cfg
@@ -50,14 +122,14 @@ def build_context(cfg: JadeConfig | None = None, audit_network: bool = False):
 def generate_briefing(store: PortfolioStore, provider, out: StringIO | None = None) -> str:
     buf = out or StringIO()
     today = datetime.now().strftime("%B %d, %Y")
-    buf.write(f"\n💎 DAILY BRIEFING — {today}\n")
-    buf.write("═" * 50 + "\n")
-    buf.write("📊 PORTFOLIO SNAPSHOT\n")
-    buf.write("═" * 50 + "\n")
+    buf.write(f"\nDAILY BRIEFING - {today}\n")
+    buf.write("=" * 50 + "\n")
+    buf.write("PORTFOLIO SNAPSHOT\n")
+    buf.write("=" * 50 + "\n")
     value = store.value()
     buf.write(f"  Total Value: ${value['total_value']:,.2f}\n")
     if value["total_cost"]:
-        direction = "↑" if value["total_gain"] >= 0 else "↓"
+        direction = "+" if value["total_gain"] >= 0 else "-"
         buf.write(
             f"  Total Gain/Loss: {direction} ${value['total_gain']:,.2f} "
             f"({value['total_gain_percent']:.2f}%)\n"
@@ -66,43 +138,43 @@ def generate_briefing(store: PortfolioStore, provider, out: StringIO | None = No
     positions = sorted(value["positions"], key=lambda p: p["change_percent"], reverse=True)
     gainers = [p for p in positions if p["change_percent"] > 0][:3]
     if gainers:
-        buf.write("  📈 Top Gainers:\n")
+        buf.write("  Top Gainers:\n")
         for p in gainers:
-            buf.write(f"    {p['symbol']}: ↑ {p['change_percent']:.2f}% (${p['value']:,.2f})\n")
+            buf.write(f"    {p['symbol']}: + {p['change_percent']:.2f}% (${p['value']:,.2f})\n")
         buf.write("\n")
-    buf.write("═" * 50 + "\n")
-    buf.write("👀 WATCHLIST\n")
-    buf.write("═" * 50 + "\n")
+    buf.write("=" * 50 + "\n")
+    buf.write("WATCHLIST\n")
+    buf.write("=" * 50 + "\n")
     for sym in store.list_watchlist():
         try:
             q = provider.get_quote(sym)
             prev = q.get("previous_close", q["price"]) or q["price"]
             chg = ((q["price"] - prev) / prev * 100) if prev else 0.0
-            d = "↑" if chg > 0 else "↓" if chg < 0 else "→"
+            d = "+" if chg > 0 else "-" if chg < 0 else "="
             buf.write(f"  {sym}: ${q['price']:.2f} {d} {chg:.2f}%\n")
         except Exception:  # noqa: BLE001
             buf.write(f"  {sym}: Data unavailable\n")
     buf.write("\n")
-    buf.write("═" * 50 + "\n")
-    buf.write("☕ Have a great trading day!\n")
-    buf.write("═" * 50 + "\n")
+    buf.write("=" * 50 + "\n")
+    buf.write("Have a great trading day!\n")
+    buf.write("=" * 50 + "\n")
     return buf.getvalue()
 
 
 def generate_weekly(store: PortfolioStore, provider, out: StringIO | None = None) -> str:
     buf = out or StringIO()
     today = datetime.now().strftime("%B %d, %Y")
-    buf.write(f"\n📈 WEEKLY PERFORMANCE SUMMARY — {today}\n\n")
+    buf.write(f"\nWEEKLY PERFORMANCE SUMMARY - {today}\n\n")
     value = store.value()
     buf.write("  All Positions This Week:\n")
     for p in sorted(value["positions"], key=lambda x: x["change_percent"], reverse=True):
         buf.write(
             f"    {p['symbol']}: {p['change_percent']:+.2f}% | "
-            f"${p['price']:.2f} × {p['quantity']} = ${p['value']:,.2f}\n"
+            f"${p['price']:.2f} x {p['quantity']} = ${p['value']:,.2f}\n"
         )
     buf.write("\n  Paste this into an LLM and ask: 'Rate my trading performance this week.'\n")
     buf.write(f"  Portfolio Value: ${value['total_value']:,.2f}\n")
-    buf.write("═" * 50 + "\n")
+    buf.write("=" * 50 + "\n")
     return buf.getvalue()
 
 
@@ -135,11 +207,11 @@ def _fmt_vol(val: int | float) -> str:
 def generate_options(store: PortfolioStore, provider, out: StringIO | None = None) -> str:
     buf = out or StringIO()
     today = datetime.now().strftime("%B %d, %Y")
-    buf.write(f"\n📊 OPTIONS DATA — {today}\n\n")
+    buf.write(f"\nOPTIONS DATA - {today}\n\n")
     for sym in store.list_watchlist():
-        buf.write(f"═" * 50 + "\n")
-        buf.write(f"🎯 {sym} OPTIONS\n")
-        buf.write("═" * 50 + "\n")
+        buf.write("=" * 50 + "\n")
+        buf.write(f"{sym} OPTIONS\n")
+        buf.write("=" * 50 + "\n")
         try:
             data = provider.get_options(sym)
             expirations = data.get("expirations", [])
@@ -151,7 +223,7 @@ def generate_options(store: PortfolioStore, provider, out: StringIO | None = Non
             for kind, label in (("calls", "CALLS (betting up)"), ("puts", "PUTS (betting down)")):
                 rows = chain.get(kind, [])
                 if rows:
-                    buf.write(f"\n  📈 {label}:\n")
+                    buf.write(f"\n   {label}:\n")
                     for r in rows:
                         buf.write(
                             f"    {_fmt_price(r['strike'])} last {_fmt_price(r['last_price'])} "
@@ -159,14 +231,14 @@ def generate_options(store: PortfolioStore, provider, out: StringIO | None = Non
                         )
             try:
                 price = provider.get_quote(sym).get("price", 0)
-                buf.write(f"\n  💰 Current {sym} Price: {_fmt_price(price)}\n\n")
+                buf.write(f"\n  Current {sym} Price: {_fmt_price(price)}\n\n")
             except Exception:  # noqa: BLE001
-                buf.write(f"\n  💰 Current {sym} Price: N/A\n\n")
+                buf.write(f"\n  Current {sym} Price: N/A\n\n")
         except Exception as e:  # noqa: BLE001
             buf.write(f"  Error fetching options for {sym}: {e}\n\n")
-    buf.write("═" * 50 + "\n")
-    buf.write("📅 Options data is delayed 15-20 minutes.\n")
-    buf.write("═" * 50 + "\n")
+    buf.write("=" * 50 + "\n")
+    buf.write("Options data is delayed 15-20 minutes.\n")
+    buf.write("=" * 50 + "\n")
     return buf.getvalue()
 
 
@@ -179,7 +251,7 @@ def generate_chart(store: PortfolioStore, provider, out: StringIO | None = None)
         import matplotlib.pyplot as plt
         import numpy as np
     except ImportError:
-        buf.write("\n⚠️ matplotlib is required for chart generation (`pip install matplotlib`).\n")
+        buf.write("\nmatplotlib is required for chart generation (`pip install matplotlib`).\n")
         return buf.getvalue()
 
     # Write chart to a dedicated exports folder so it doesn't get lost.
@@ -188,7 +260,7 @@ def generate_chart(store: PortfolioStore, provider, out: StringIO | None = None)
     exports_dir = Path.home() / ".jade" / "exports"
     exports_dir.mkdir(parents=True, exist_ok=True)
 
-    buf.write("\n📊 Generating portfolio chart...\n")
+    buf.write("\nGenerating portfolio chart...\n")
     values: list = []
     for pos in store.list_positions():
         try:
@@ -205,7 +277,7 @@ def generate_chart(store: PortfolioStore, provider, out: StringIO | None = None)
         return buf.getvalue()
     plt.figure(figsize=(10, 5))
     plt.plot(range(len(values)), values, color="#7FA98C", linewidth=2)
-    plt.title("Portfolio Value — Last 30 Days")
+    plt.title("Portfolio Value - Last 30 Days")
     plt.xlabel("Trading Day")
     plt.ylabel("Value (USD)")
     chart_path = exports_dir / "portfolio_chart.png"
@@ -228,16 +300,16 @@ def handle_input(text: str, store: PortfolioStore, provider) -> str:
     if "--chart" in t or "chart" in t:
         return generate_chart(store, provider, buf)
     if "help" in t or "?" in t:
-        buf.write("💎 **Jade Commands:**\n")
-        buf.write("  • `briefing` — Daily financial snapshot\n")
-        buf.write("  • `weekly` — Weekly performance analysis\n")
-        buf.write("  • `options` — Options data for watchlist\n")
-        buf.write("  • `chart` — Generate 30-day portfolio chart\n")
-        buf.write("  • `add [SYMBOL] [QTY]` — Add a position\n")
-        buf.write("  • `remove [SYMBOL]` — Remove a position\n")
-        buf.write("  • `list` — List all positions\n")
-        buf.write("  • `watch [SYMBOL]` — Add to watchlist\n")
-        buf.write("  • `unwatch [SYMBOL]` — Remove from watchlist\n")
+        buf.write("**Jade Commands:**\n")
+        buf.write("  - `briefing` - Daily financial snapshot\n")
+        buf.write("  - `weekly` - Weekly performance analysis\n")
+        buf.write("  - `options` - Options data for watchlist\n")
+        buf.write("  - `chart` - Generate 30-day portfolio chart\n")
+        buf.write("  - `add [SYMBOL] [QTY]` - Add a position\n")
+        buf.write("  - `remove [SYMBOL]` - Remove a position\n")
+        buf.write("  - `list` - List all positions\n")
+        buf.write("  - `watch [SYMBOL]` - Add to watchlist\n")
+        buf.write("  - `unwatch [SYMBOL]` - Remove from watchlist\n")
         return buf.getvalue()
     # --- Mutating Commands (Add / Remove / Watch) ---
     if "add " in t:
@@ -271,7 +343,7 @@ def handle_input(text: str, store: PortfolioStore, provider) -> str:
 
     if "list" in t:
         value = store.value()
-        buf.write("💎 **Portfolio:**\n")
+        buf.write("**Portfolio:**\n")
         for p in value["positions"]:
             buf.write(f"  {p['symbol']}: {p['quantity']} shares @ ${p['price']:.2f}\n")
         if not value["positions"]:
@@ -279,7 +351,7 @@ def handle_input(text: str, store: PortfolioStore, provider) -> str:
         return buf.getvalue()
 
     # Default: quick financial check
-    buf.write(f"\n💎 Quick Financial Check — {datetime.now().strftime('%B %d, %Y')}\n")
+    buf.write(f"\nQuick Financial Check - {datetime.now().strftime('%B %d, %Y')}\n")
     value = store.value()
     for p in value["positions"][:5]:
         buf.write(f"  {p['symbol']}: ${p['price']:.2f} ({p['quantity']} shares = ${p['value']:.2f})\n")
@@ -297,9 +369,9 @@ def run_as_script(argv: list[str]) -> int:
         try:
             sys.stdout.write(handle_input(text, store, provider))
         except Exception as e:  # noqa: BLE001
-            sys.stdout.write(f"❌ Error running Jade: {e}\n")
+            sys.stdout.write(f"Error running Jade: {e}\n")
         return 0
     # Interactive fallback
-    sys.stdout.write(f"\n💎 Jade — {datetime.now().strftime('%Y-%m-%d')}\n")
+    sys.stdout.write(f"\nJade - {datetime.now().strftime('%Y-%m-%d')}\n")
     sys.stdout.write(generate_briefing(store, provider))
     return 0

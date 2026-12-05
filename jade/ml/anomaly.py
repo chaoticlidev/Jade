@@ -7,10 +7,8 @@ The old Z-score detector is preserved as a fallback in
 from __future__ import annotations
 
 import math
-import os
 import pickle
 from pathlib import Path
-from typing import Optional
 
 
 def _models_dir() -> Path:
@@ -49,7 +47,7 @@ class VolumeAnomalyDetector:
             # code — never load untrusted .pkl files.
             resolved = self._model_path.resolve()
             models_dir = _models_dir().resolve()
-            if not str(resolved).startswith(str(models_dir)):
+            if not resolved.is_relative_to(models_dir):
                 raise PermissionError(
                     f"Refusing to load model from outside ~/.jade/models/: {resolved}"
                 )
@@ -78,8 +76,8 @@ class VolumeAnomalyDetector:
 
         Returns a summary dict with sample count, anomaly threshold, etc.
         """
-        from sklearn.ensemble import IsolationForest
         import numpy as np
+        from sklearn.ensemble import IsolationForest
 
         # Filter out NaN / zero / negative volumes
         clean = [v for v in historical_volumes if v and not math.isnan(v) and v > 0]
@@ -132,3 +130,48 @@ class VolumeAnomalyDetector:
         det.train(volumes, **kwargs)
         det.save()
         return det
+
+
+def train_volume_anomaly(
+    conn,
+    symbol: str,
+    lookback_days: int = 365,
+    contamination: float = 0.05,
+    now=None,
+) -> dict:
+    """Train a volume anomaly model from one year of stored price history.
+
+    This is deliberately volume only. Jade does not attempt directional price
+    prediction.
+    """
+    from datetime import datetime, timedelta, timezone
+
+    if now is None:
+        def now():
+            return datetime.now(timezone.utc)
+    cutoff = (now() - timedelta(days=lookback_days)).strftime("%Y-%m-%d %H:%M:%S")
+    rows = conn.execute(
+        "SELECT volume FROM price_history WHERE symbol = ? AND timestamp >= ? ORDER BY timestamp",
+        (symbol.upper(), cutoff),
+    ).fetchall()
+    volumes: list[float] = []
+    for row in rows:
+        value = row[0]
+        try:
+            number = float(value)
+        except (TypeError, ValueError):
+            continue
+        if number > 0 and not math.isnan(number):
+            volumes.append(number)
+
+    detector = VolumeAnomalyDetector(symbol)
+    result = detector.train(volumes, contamination=contamination)
+    if "error" not in result:
+        detector.save()
+        result["trained"] = True
+    else:
+        result["trained"] = False
+    result["symbol"] = symbol.upper()
+    result["lookback_days"] = lookback_days
+    result["prediction"] = "not supported"
+    return result

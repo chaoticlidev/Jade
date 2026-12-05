@@ -3,35 +3,40 @@
 # Or install everything with:  pip install -r requirements.txt
 
 # ---------- Core (required for CLI + database + providers) ----------
-yfinance>=0.2.30          # Default market-data provider (live quotes/history/options)
-pandas>=2.0               # Data frames for provider/portfolio math
-numpy>=1.24               # Numerical helpers (analytics, Z-score)
-python-dotenv>=1.0        # Loads .env configuration
-requests>=2.31            # HTTP for Telegram alerts and Alpha Vantage
-cryptography>=41.0        # Used by the SQLCipher encryption path
+yfinance>=0.2.30,<2       # Default market-data provider (live quotes/history/options)
+pandas>=2.0,<4            # Data frames for provider/portfolio math
+numpy>=1.24,<3            # Numerical helpers (analytics, anomaly detection)
+scikit-learn>=1.3,<2      # Categorizer and Isolation Forest detectors
+python-dotenv>=1.0,<2     # Loads .env configuration
+requests>=2.31,<3         # HTTP for Telegram alerts and Alpha Vantage
+cryptography>=41.0,<60    # Fernet + PBKDF2 for ConfigEncryptor and secret storage
+keyring>=24.0,<30         # System keyring backend for KeyManager
+structlog>=24.0,<30       # Structured logging written to SQLite
 tomli>=2.0 ; python_version < "3.11"   # TOML config parsing on Python < 3.11
+tomli_w>=1.0,<2           # TOML writing for `jade config`
 
 # ---------- TUI (terminal dashboard) ----------
-textual>=0.40             # Textual framework for the Bloomberg-style TUI
+textual>=0.40,<1.0        # Textual 1.x changed the widget API used by the screens
 
 # ---------- Web UI (FastAPI dashboard) ----------
-fastapi>=0.100            # Web API framework
-uvicorn>=0.23             # ASGI server for `jade web`
+fastapi>=0.100,<1.0       # Web API framework
+uvicorn>=0.23,<1          # ASGI server for `jade web`
+python-multipart>=0.0.9   # Form parsing for the web UI CSV upload routes
 
 # ---------- Charts ----------
-matplotlib>=3.5           # Portfolio chart rendering (`jade chart`)
+matplotlib>=3.5,<4        # Portfolio chart rendering (`jade chart`)
 
 # ---------- ML / analytics extras ----------
-scikit-learn>=1.3         # Future ML features
 pandas-ta>=0.3            # Technical analysis indicators
 
 # ---------- Telegram alerts ----------
-python-telegram-bot>=20.0 # Push alerts to Telegram
+python-telegram-bot>=20.0,<23 # Push alerts to Telegram
 
 # ---------- Alpha Vantage provider (optional primary) ----------
-alpha-vantage>=2.3        # Alternative market-data provider
+alpha-vantage>=2.3,<3     # Alternative market-data provider
 
 # ---------- Encrypted database (optional) ----------
 # pysqlcipher3            # SQLCipher driver for an encrypted DB.
-                          # NOTE: requires the SQLCipher C library; if unavailable,
-                          # Jade falls back to plaintext sqlite3 automatically.
+                          # NOTE: requires the SQLCipher C library. If a DB passphrase
+                          # is set and this driver is missing, Jade raises an error
+                          # rather than silently storing data unencrypted.

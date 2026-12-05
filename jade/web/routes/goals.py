@@ -2,13 +2,13 @@
 from __future__ import annotations
 
 from fastapi import APIRouter, Request
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 router = APIRouter()
 
 
 class GoalIn(BaseModel):
-    name: str
+    name: str = Field(max_length=200)
     target: float
     current: float = 0.0
 

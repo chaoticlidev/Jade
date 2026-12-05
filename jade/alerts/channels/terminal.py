@@ -1,9 +1,23 @@
 """Alert notification channels."""
 from __future__ import annotations
 
+from ...logging_setup import get_logger
+
+log = get_logger("jade.alerts.telegram")
+
 
 def send_terminal(message: str) -> None:
-    print(f"🔔 {message}")
+    print(f"[alert] {message}")
+
+
+def redact_token(text: str, token: str = "") -> str:
+    """Remove a Telegram bot token from text before it is shown or logged."""
+    return text.replace(token, "[REDACTED]") if token else text
+
+
+def safe_error_message(error: BaseException, token: str = "") -> str:
+    """Return an error string guaranteed not to contain the bot token."""
+    return redact_token(str(error), token)
 
 
 def send_telegram(message: str, token: str = "", chat_id: str = "", session=None) -> bool:
@@ -12,8 +26,8 @@ def send_telegram(message: str, token: str = "", chat_id: str = "", session=None
     Parameters
     ----------
     session:
-        An ``AuditedSession`` or ``requests.Session`` to use for the HTTP
-        call.  If *None*, falls back to ``requests.post`` directly (no audit).
+        An ``AuditedSession`` or ``SecureSession`` to use for the HTTP call.
+        If *None*, falls back to ``requests.post`` directly (no audit).
     """
     if not token or not chat_id:
         return False
@@ -24,9 +38,13 @@ def send_telegram(message: str, token: str = "", chat_id: str = "", session=None
             session.post(url, json={"chat_id": chat_id, "text": message}, timeout=10)
         else:
             import requests
+
             requests.post(url, json={"chat_id": chat_id, "text": message}, timeout=10)
         return True
-    except Exception:  # noqa: BLE001
+    except Exception as exc:  # noqa: BLE001
+        # requests embeds the full URL, including the bot token, in exception
+        # text. Log only the exception type so the credential cannot leak.
+        log.warning("telegram.send_failed", error_type=type(exc).__name__)
         return False
 
 

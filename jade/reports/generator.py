@@ -20,7 +20,8 @@ class ReportGenerator:
 
     def monthly_spending(self, month: str) -> list[tuple]:
         cur = self.conn.execute(
-            "SELECT category, SUM(amount) FROM expenses WHERE date LIKE ? GROUP BY category",
+            "SELECT category, -SUM(amount) FROM transactions "
+            "WHERE type='expense' AND date LIKE ? GROUP BY category",
             (f"{month}%",),
         )
         return cur.fetchall()
@@ -35,7 +36,8 @@ class ReportGenerator:
     def tax_summary(self, year: str) -> dict:
         # For now, aggregate expenses by category for the given year.
         cur = self.conn.execute(
-            "SELECT category, SUM(amount) FROM expenses WHERE date LIKE ? GROUP BY category",
+            "SELECT category, -SUM(amount) FROM transactions "
+            "WHERE type='expense' AND date LIKE ? GROUP BY category",
             (f"{year}%",),
         )
         return {row[0]: row[1] for row in cur.fetchall()}

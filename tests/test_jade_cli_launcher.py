@@ -1,6 +1,7 @@
 """Tests for the `jade_cli.py` legacy launcher."""
 from __future__ import annotations
 
+import sys
 from unittest.mock import patch
 
 
@@ -8,7 +9,10 @@ def test_launcher_main_returns_int(conn, provider):
     """jade_cli.main() should return an int exit code."""
     from jade_cli import main
 
-    with patch("jade.cli.build_context") as mock_build:
+    # main() reads sys.argv when argv is omitted. Under pytest that would be
+    # the test node id, which argparse treats as an invalid command.
+    with patch("jade.cli.build_context") as mock_build, \
+         patch.object(sys, "argv", ["jade_cli.py"]):
         mock_build.return_value = (conn, _make_store(conn, provider), provider, None)
         rc = main()
         assert isinstance(rc, int)
@@ -29,8 +33,6 @@ def test_launcher_reconfigure_utf8():
     """The reconfigure(encoding='utf-8') lines should not crash (even if
     sys.stdout doesn't support reconfigure on some platforms)."""
     # Simulate the exact reconfigure pattern from jade_cli.py
-    import sys
-
     class FakeStream:
         def reconfigure(self, **kwargs):
             raise AttributeError("No reconfigure")

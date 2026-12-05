@@ -3,14 +3,12 @@
 
 [database]
 path = "~/.jade/jade.db"
-# If set, the database is opened with SQLCipher using this passphrase.
-# Leave empty to use plaintext sqlite3.
-passphrase = ""
+# A SQLCipher passphrase is read from JADE_DB_PASSPHRASE, never from this file.
 
 [providers]
 # Primary quote provider: "alpha_vantage" or "yfinance"
+# The Alpha Vantage key is resolved from the environment, keyring, or keys.enc.
 primary = "yfinance"
-alpha_vantage_api_key = ""
 cache_ttl_seconds = 300
 
 [portfolio]
@@ -28,3 +26,60 @@ default_category = "Uncategorized"
 [display]
 timezone = ""   # empty => auto-detect system timezone
 currency_symbol = "$"
+
+[security]
+# Path of the encrypted fallback key store used when no system keyring exists.
+keystore_path = "~/.jade/keys.enc"
+keyring_service = "jade"
+encrypt_config = false
+
+[network]
+enforce_https = true
+allow_localhost_http = true
+# Only exact hosts and their subdomains are permitted.
+allowed_hosts = [
+    "query1.finance.yahoo.com",
+    "query2.finance.yahoo.com",
+    "query3.finance.yahoo.com",
+    "finance.yahoo.com",
+    "www.alphavantage.co",
+    "api.alphavantage.co",
+    "api.telegram.org",
+    "discord.com",
+    "localhost",
+    "127.0.0.1",
+]
+timeout_seconds = 30
+
+[ai]
+# Providers are tried in order. Authentication failures stop the chain.
+default_chain = ["openrouter", "openai", "ollama"]
+provider = "openrouter"
+model = "openai/gpt-4o-mini"
+monthly_budget_usd = 10.0
+request_timeout_seconds = 120
+cost_path = "~/.jade/costs.json"
+
+[ai.rate_limits]
+openai = 60
+groq = 30
+anthropic = 60
+openrouter = 60
+deepseek = 60
+nvidia = 60
+glm = 60
+kimi = 60
+qwen = 60
+mistral = 60
+google = 60
+ant_ling = 60
+ollama = 600
+custom = 60
+
+[user]
+annual_income = 0.0
+
+[currency]
+cache_path = "~/.jade/fx_cache.json"
+cache_ttl_seconds = 3600
+timeout_seconds = 10

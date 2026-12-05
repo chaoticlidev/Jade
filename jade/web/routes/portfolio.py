@@ -1,7 +1,7 @@
 """Portfolio web API routes with full CRUD and analytics."""
 from __future__ import annotations
 
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, Query, Request
 from pydantic import BaseModel
 
 router = APIRouter()
@@ -82,8 +82,46 @@ def portfolio_analytics(request: Request):
             "sharpe": round(m.sharpe, 4),
             "max_drawdown": round(m.max_drawdown, 4),
         }
-    alloc = metrics.allocation(value)
+    # Current quotes can be unavailable offline. Fall back to the latest
+    # recorded close, then cost basis, so allocation still renders locally.
+    rows = conn.execute(
+        """
+        SELECT p.symbol, p.quantity, p.cost_basis,
+               (SELECT ph.close FROM price_history AS ph
+                WHERE ph.symbol = p.symbol ORDER BY ph.timestamp DESC LIMIT 1) AS close
+        FROM portfolio_positions AS p
+        """
+    ).fetchall()
+    priced = [
+        {
+            "symbol": str(row[0]),
+            "value": float(row[1]) * float(row[3] if row[3] is not None else row[2] or 0.0),
+        }
+        for row in rows
+    ]
+    total = sum(item["value"] for item in priced)
+    alloc = metrics.allocation({"total_value": total, "positions": priced})
     return {"metrics": results, "allocation": alloc, "positions": value["positions"]}
+
+
+@router.get("/api/portfolio/history")
+def portfolio_history(request: Request, limit: int = Query(120, ge=1, le=1000)) -> list[dict]:
+    """Return portfolio value over time from recorded price history."""
+    conn = request.app.state.conn
+    rows = conn.execute(
+        """
+        SELECT ph.timestamp AS timestamp, SUM(ph.close * p.quantity) AS value
+        FROM price_history AS ph
+        JOIN portfolio_positions AS p ON p.symbol = ph.symbol
+        GROUP BY ph.timestamp
+        ORDER BY ph.timestamp DESC LIMIT ?
+        """,
+        (limit,),
+    ).fetchall()
+    return [
+        {"date": str(row[0]), "value": round(float(row[1] or 0.0), 2)}
+        for row in reversed(rows)
+    ]
 
 
 @router.get("/api/portfolio/analytics/{symbol}")

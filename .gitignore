@@ -19,7 +19,8 @@ build/
 dist/
 *.egg-info/
 
-# Jade Local Data
+# Jade Local Data (the .jade/ pattern covers ~/.jade/ wherever it lives)
+~
 .jade/
 *.sqlite
 *.db

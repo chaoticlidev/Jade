@@ -13,7 +13,7 @@ class PortfolioScreen(Screen):
     def compose(self) -> ComposeResult:
         yield Header()
         with Vertical():
-            yield Label("📊 Portfolio", id="title")
+            yield Label(" Portfolio", id="title")
             yield DataTable(id="table")
         yield Footer()
 

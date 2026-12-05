@@ -1,7 +1,7 @@
 """Expenses and budget web API routes with full CRUD."""
 from __future__ import annotations
 
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, HTTPException, Query, Request
 from pydantic import BaseModel
 
 router = APIRouter()
@@ -24,7 +24,7 @@ class ExpenseUpdate(BaseModel):
 
 
 @router.get("/api/expenses")
-def expenses_list(request: Request, limit: int = 100):
+def expenses_list(request: Request, limit: int = Query(100, ge=1, le=1000)):
     from ...budget import BudgetTracker
 
     tracker = BudgetTracker(request.app.state.conn)
@@ -49,7 +49,9 @@ def expenses_add(request: Request, body: ExpenseIn):
 @router.delete("/api/expenses/{expense_id}")
 def expenses_delete(request: Request, expense_id: int):
     conn = request.app.state.conn
-    cur = conn.execute("DELETE FROM expenses WHERE id=?", (expense_id,))
+    cur = conn.execute(
+        "DELETE FROM transactions WHERE id=? AND type='expense'", (expense_id,)
+    )
     if cur.rowcount == 0:
         raise HTTPException(status_code=404, detail="Expense not found")
     conn.commit()
@@ -65,12 +67,14 @@ def expenses_update(request: Request, expense_id: int, body: ExpenseUpdate):
         val = getattr(body, key, None)
         if val is not None:
             fields.append(f"{key}=?")
-            values.append(val)
+            # The API exposes positive magnitudes; persistence uses signed rows.
+            values.append(-abs(val) if key == "amount" else val)
     if not fields:
         raise HTTPException(status_code=400, detail="No fields to update")
     values.append(expense_id)
     cur = conn.execute(
-        f"UPDATE expenses SET {', '.join(fields)} WHERE id=?", values
+        f"UPDATE transactions SET {', '.join(fields)} WHERE id=? AND type='expense'",
+        values,
     )
     if cur.rowcount == 0:
         raise HTTPException(status_code=404, detail="Expense not found")
@@ -88,7 +92,7 @@ def expenses_categories(request: Request, month: str | None = None):
 
 @router.get("/api/expenses/summary")
 def expenses_summary(request: Request, month: str | None = None):
-    from ...budget import BudgetTracker, BudgetReports
+    from ...budget import BudgetReports, BudgetTracker
 
     tracker = BudgetTracker(request.app.state.conn)
     reports = BudgetReports(tracker)

@@ -6,7 +6,14 @@ from textual.binding import Binding
 from textual.widgets import Footer, Header, Input
 
 from ..cli import build_context, handle_input
-from .screens import BudgetScreen, DashboardScreen, PortfolioScreen, SettingsScreen
+from .screens import (
+    AnomalyScreen,
+    AssistantScreen,
+    BudgetScreen,
+    DashboardScreen,
+    PortfolioScreen,
+    SettingsScreen,
+)
 from .screens.command_result import CommandResultScreen
 
 
@@ -48,6 +55,8 @@ class JadeTUI(App):
         Binding("p", "switch_portfolio", "Portfolio"),
         Binding("b", "switch_budget", "Budget"),
         Binding("s", "switch_settings", "Settings"),
+        Binding("a", "switch_assistant", "Assistant"),
+        Binding("n", "switch_anomaly", "Anomaly"),
         Binding("q", "quit", "Quit"),
         Binding("slash", "focus_command", "Command", show=True),
     ]
@@ -75,6 +84,12 @@ class JadeTUI(App):
     def action_switch_settings(self) -> None:
         self.switch_screen(SettingsScreen())
 
+    def action_switch_assistant(self) -> None:
+        self.switch_screen(AssistantScreen())
+
+    def action_switch_anomaly(self) -> None:
+        self.switch_screen(AnomalyScreen())
+
     def action_focus_command(self) -> None:
         self.query_one("#command_input", Input).focus()
 
@@ -83,7 +98,7 @@ class JadeTUI(App):
         if not text:
             return
         result = handle_input(text, self.store, self.provider)
-        self.push_screen(CommandResultScreen(title=f"Jade — {text}", output=result))
+        self.push_screen(CommandResultScreen(title=f"Jade - {text}", output=result))
         event.input.value = ""
 
 

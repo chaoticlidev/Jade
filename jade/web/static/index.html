@@ -13,7 +13,7 @@
   --border-subtle: rgba(127,169,140,0.12); --border-medium: rgba(127,169,140,0.2);
   --border-strong: rgba(127,169,140,0.35);
   --shadow-sm: 0 1px 3px rgba(0,0,0,0.3); --shadow-md: 0 4px 12px rgba(0,0,0,0.4);
-  --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-5: 20px; --space-6: 24px;
+  --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-5: 20px; --space-6: 24px; --space-7: 32px; --space-8: 48px;
   --radius-sm: 6px; --radius-md: 10px; --radius-lg: 14px;
   --radius-full: 9999px; --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --font-mono: "SF Mono", "Fira Code", Consolas, monospace;
@@ -28,14 +28,20 @@
 }
 * { margin: 0; padding: 0; box-sizing: border-box; }
 body { font-family: var(--font-sans); background: var(--background); color: var(--foreground); min-height: 100vh; transition: background var(--transition), color var(--transition); -webkit-font-smoothing: antialiased; }
-::-webkit-scrollbar { width: 5px; }
+* { scrollbar-width: thin; scrollbar-color: var(--border-medium) transparent; }
+::-webkit-scrollbar { width: 6px; height: 6px; }
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb { background: var(--border-medium); border-radius: var(--radius-full); }
+::-webkit-scrollbar-thumb:hover { background: var(--border-strong); }
+input, select, textarea { scrollbar-width: thin; scrollbar-color: var(--border-medium) transparent; }
+input::-webkit-scrollbar, select::-webkit-scrollbar, textarea::-webkit-scrollbar { width: 6px; height: 6px; }
+input::-webkit-scrollbar-thumb, select::-webkit-scrollbar-thumb, textarea::-webkit-scrollbar-thumb { background: var(--border-medium); border-radius: var(--radius-full); }
+select { appearance: none; -webkit-appearance: none; padding-right: var(--space-8); background-repeat: no-repeat; background-position: right var(--space-3) center; background-size: 12px 12px; }
+:root select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23EAF1EA' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E"); }
+[data-theme="light"] select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%231B2A20' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E"); }
 .app { display: flex; min-height: 100vh; }
-.sidebar { width: var(--sidebar-w); background: var(--surface); border-right: 1px solid var(--border-subtle); display: flex; flex-direction: column; position: fixed; height: 100vh; z-index: 100; transition: transform var(--transition); }
+.sidebar { width: var(--sidebar-w); background: var(--surface); border-right: 1px solid var(--border-subtle); display: flex; flex-direction: column; position: fixed; height: 100vh; overflow-y: auto; z-index: 100; transition: transform var(--transition); }
 .sidebar.closed { transform: translateX(-100%); }
-.sidebar-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 99; display: none; }
-.sidebar-overlay.visible { display: block; }
 .sidebar-brand { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-5); border-bottom: 1px solid var(--border-subtle); margin-bottom: var(--space-3); }
 .brand-text { font-size: 20px; font-weight: 700; letter-spacing: -0.5px; color: var(--primary); }
 .nav-section { padding: 0 var(--space-3); margin-bottom: var(--space-3); }
@@ -44,10 +50,10 @@ body { font-family: var(--font-sans); background: var(--background); color: var(
 .nav-item:hover { background: var(--panel); color: var(--foreground); }
 .nav-item.active { background: var(--panel); color: var(--primary); }
 .nav-item svg { flex-shrink: 0; }
-.sidebar-footer { margin-top: auto; padding: var(--space-4) var(--space-5); border-top: 1px solid var(--border-subtle); }
+.sidebar-footer { margin-top: auto; padding: var(--space-4) var(--space-5); border-top: 1px solid var(--border-subtle); position: sticky; bottom: 0; background: var(--surface); z-index: 1; }
 .theme-toggle { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2) var(--space-3); background: var(--panel); border-radius: var(--radius-sm); cursor: pointer; border: 1px solid var(--border-subtle); transition: all 150ms ease; width: 100%; color: var(--text-secondary); font-size: 13px; }
 .theme-toggle:hover { border-color: var(--border-medium); color: var(--foreground); }
-.main { margin-left: var(--sidebar-w); flex: 1; padding: var(--space-5) var(--space-6); max-width: calc(100vw - var(--sidebar-w)); transition: margin var(--transition); }
+.main { margin-left: var(--sidebar-w); flex: 1; padding: var(--space-5) var(--space-6); max-width: calc(100vw - var(--sidebar-w)); height: 100vh; overflow-y: auto; transition: margin var(--transition); }
 .main.expanded { margin-left: 0; max-width: 100vw; }
 .page-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--space-6); min-height: 44px; }
 .page-header-left { display: flex; align-items: center; gap: var(--space-3); }
@@ -61,15 +67,15 @@ body { font-family: var(--font-sans); background: var(--background); color: var(
 .btn-ghost:hover { background: var(--panel); }
 .btn-icon { padding: var(--space-2); background: transparent; border: none; cursor: pointer; color: var(--text-secondary); transition: all 150ms ease; display: flex; align-items: center; justify-content: center; border-radius: var(--radius-sm); }
 .btn-icon:hover { background: var(--panel); color: var(--foreground); }
-.card { background: var(--panel); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: var(--space-5); transition: border-color var(--transition); }
+.card { background: var(--panel); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: var(--space-6); transition: border-color var(--transition); }
 .card:hover { border-color: var(--border-medium); }
 .card-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--space-4); }
 .card-title { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 1px; color: var(--text-muted); }
-.grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--space-5); }
-.grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-5); }
-.grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--space-5); }
-.grid-auto { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: var(--space-5); }
-.kpi-card { background: var(--panel); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: var(--space-5); transition: all var(--transition); }
+.grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--space-7); }
+.grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-7); }
+.grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--space-7); }
+.grid-auto { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: var(--space-7); }
+.kpi-card { background: var(--panel); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: var(--space-6); min-height: 116px; margin-bottom: var(--space-3); transition: all var(--transition); }
 .kpi-card:hover { border-color: var(--border-medium); box-shadow: var(--shadow-sm); }
 .kpi-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 1.2px; color: var(--text-muted); margin-bottom: var(--space-2); }
 .kpi-value { font-size: 28px; font-weight: 600; letter-spacing: -1px; line-height: 1.1; font-variant-numeric: tabular-nums; }
@@ -83,6 +89,21 @@ body { font-family: var(--font-sans); background: var(--background); color: var(
 .chart-container { position: relative; width: 100%; }
 .chart-tooltip { position: absolute; background: var(--surface); border: 1px solid var(--border-medium); border-radius: var(--radius-sm); padding: var(--space-2) var(--space-3); font-size: 12px; pointer-events: none; opacity: 0; transition: opacity 150ms ease; z-index: 10; box-shadow: var(--shadow-md); white-space: nowrap; }
 .chart-tooltip.visible { opacity: 1; }
+.chart-svg { width: 100%; height: auto; display: block; }
+.chart-label { font-size: 10px; fill: var(--text-muted); }
+.chart-value { font-size: 11px; fill: var(--foreground); font-weight: 600; }
+.chart-grid { stroke: var(--border-subtle); stroke-width: 1; }
+.chart-line { fill: none; stroke: var(--primary); stroke-width: 2; }
+.chart-bar { fill: var(--primary); opacity: 0.85; }
+.chart-bar-alt { fill: var(--accent); opacity: 0.85; }
+.chart-legend { display: flex; flex-wrap: wrap; gap: var(--space-3); margin-top: var(--space-3); font-size: 11px; color: var(--text-secondary); }
+.legend-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; }
+.tab-pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; border-radius: var(--radius-full); border: 1px solid var(--border-medium); background: transparent; color: var(--text-secondary); font-size: 12px; cursor: pointer; font-family: inherit; }
+.tab-pill.active { background: var(--primary); color: var(--background); border-color: var(--primary); }
+.table-wrap { overflow-x: auto; }
+.assistant-prompt input[type=number] { appearance: textfield; -moz-appearance: textfield; }
+.assistant-prompt input[type=number]::-webkit-inner-spin-button, .assistant-prompt input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+
 .data-table { width: 100%; border-collapse: collapse; font-size: 13px; }
 .data-table th { text-align: left; padding: var(--space-2) var(--space-4); font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 1px; color: var(--text-muted); border-bottom: 1px solid var(--border-subtle); white-space: nowrap; }
 .data-table td { padding: var(--space-2) var(--space-4); border-bottom: 1px solid var(--border-subtle); color: var(--text-secondary); }
@@ -109,11 +130,19 @@ body { font-family: var(--font-sans); background: var(--background); color: var(
 .goal-bar { height: 8px; background: var(--surface); border-radius: var(--radius-full); overflow: hidden; margin-bottom: var(--space-2); }
 .goal-fill { height: 100%; border-radius: var(--radius-full); background: var(--primary); transition: width 1s ease; }
 .goal-meta { display: flex; justify-content: space-between; font-size: 12px; color: var(--text-muted); }
+.assistant-card { background: var(--panel); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: var(--space-5); margin-bottom: var(--space-4); }
+.assistant-prompt { display: flex; gap: var(--space-3); margin-top: var(--space-3); }
+.assistant-prompt input { flex: 1; padding: var(--space-3); border: 1px solid var(--border-medium); border-radius: var(--radius-sm); background: var(--surface); color: var(--text-primary); }
+.assistant-exchange { border-left: 3px solid var(--primary); padding: var(--space-2) 0 var(--space-2) var(--space-4); margin-bottom: var(--space-3); }
+.assistant-question { font-size: 13px; font-weight: 600; color: var(--text-primary); }
+.assistant-answer { font-size: 13px; color: var(--text-secondary); line-height: 1.6; margin-top: var(--space-1); }
+.assistant-status { font-size: 13px; font-weight: 600; color: var(--primary); }
 .net-worth-display { text-align: center; padding: var(--space-6); }
 .net-worth-value { font-size: 44px; font-weight: 700; letter-spacing: -2px; color: var(--primary); line-height: 1; }
 .net-worth-label { font-size: 11px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 2px; margin-top: var(--space-2); }
-.net-worth-breakdown { display: flex; justify-content: center; gap: var(--space-8); margin-top: var(--space-5); }
-.breakdown-item { text-align: center; }
+.net-worth-breakdown { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-8); margin-top: var(--space-5); }
+.breakdown-item { text-align: center; min-width: 150px; padding: 0 var(--space-4); border-right: 1px solid var(--border-subtle); }
+.breakdown-item:last-child { border-right: none; }
 .breakdown-value { font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .breakdown-label { font-size: 10px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px; margin-top: 2px; }
 .hidden { display: none !important; }
@@ -139,7 +168,6 @@ body { font-family: var(--font-sans); background: var(--background); color: var(
 </head>
 <body>
 <div class="app">
-  <div class="sidebar-overlay" id="sidebar-overlay" onclick="toggleSidebar()"></div>
   <aside class="sidebar" id="sidebar">
     <div class="sidebar-brand">
       <svg width="28" height="28" viewBox="0 0 28 28" fill="none"><rect x="2" y="2" width="24" height="24" rx="6" fill="var(--primary)" opacity="0.2"/><rect x="6" y="6" width="16" height="16" rx="4" fill="var(--primary)" opacity="0.4"/><rect x="10" y="10" width="8" height="8" rx="2" fill="var(--primary)"/></svg>
@@ -147,23 +175,31 @@ body { font-family: var(--font-sans); background: var(--background); color: var(
     </div>
     <div class="nav-section">
       <div class="nav-label">Overview</div>
-      <div class="nav-item active" data-view="dashboard" onclick="switchView('dashboard')"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg><span>Dashboard</span></div>
-      <div class="nav-item" data-view="portfolio" onclick="switchView('portfolio')"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="20" x2="12" y2="10"/><line x1="18" y1="20" x2="18" y2="4"/><line x1="6" y1="20" x2="6" y2="16"/></svg><span>Portfolio</span></div>
-      <div class="nav-item" data-view="spending" onclick="switchView('spending')"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg><span>Spending</span></div>
-      <div class="nav-item" data-view="networth" onclick="switchView('networth')"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23,6 13.5,15.5 8.5,10.5 1,18"/><polyline points="17,6 23,6 23,12"/></svg><span>Net Worth</span></div>
+      <div class="nav-item active" data-view="dashboard" data-action="switchView" data-value="dashboard"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg><span>Dashboard</span></div>
+      <div class="nav-item" data-view="portfolio" data-action="switchView" data-value="portfolio"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="20" x2="12" y2="10"/><line x1="18" y1="20" x2="18" y2="4"/><line x1="6" y1="20" x2="6" y2="16"/></svg><span>Portfolio</span></div>
+      <div class="nav-item" data-view="spending" data-action="switchView" data-value="spending"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg><span>Spending</span></div>
+      <div class="nav-item" data-view="networth" data-action="switchView" data-value="networth"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23,6 13.5,15.5 8.5,10.5 1,18"/><polyline points="17,6 23,6 23,12"/></svg><span>Net Worth</span></div>
     </div>
     <div class="nav-section">
       <div class="nav-label">Planning</div>
-      <div class="nav-item" data-view="goals" onclick="switchView('goals')"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg><span>Goals</span></div>
-      <div class="nav-item" data-view="budget" onclick="switchView('budget')"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg><span>Budget</span></div>
-      <div class="nav-item" data-view="subscriptions" onclick="switchView('subscriptions')"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23,4 23,10 17,10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg><span>Subscriptions</span></div>
+      <div class="nav-item" data-view="goals" data-action="switchView" data-value="goals"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg><span>Goals</span></div>
+      <div class="nav-item" data-view="budget" data-action="switchView" data-value="budget"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg><span>Budget</span></div>
+      <div class="nav-item" data-view="debt" data-action="switchView" data-value="debt"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg><span>Debt</span></div>
+      <div class="nav-item" data-view="metrics" data-action="switchView" data-value="metrics"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg><span>Metrics</span></div>
+      <div class="nav-item" data-view="subscriptions" data-action="switchView" data-value="subscriptions"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23,4 23,10 17,10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg><span>Subscriptions</span></div>
     </div>
     <div class="nav-section">
       <div class="nav-label">Data</div>
-      <div class="nav-item" data-view="settings" onclick="switchView('settings')"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span>Settings</span></div>
+      <div class="nav-item" data-view="wishlist" data-action="switchView" data-value="wishlist"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg><span>Wishlist</span></div>
+      <div class="nav-item" data-view="convert" data-action="switchView" data-value="convert"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16,3 21,3 21,8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="8,21 3,21 3,16"/><line x1="3" y1="3" x2="21" y2="21"/></svg><span>Convert</span></div>
+      <div class="nav-item" data-view="settings" data-action="switchView" data-value="settings"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span>Settings</span></div>
+    </div>
+    <div class="nav-section">
+      <div class="nav-label">Assistant</div>
+      <div class="nav-item" data-view="assistant" data-action="switchView" data-value="assistant"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span>Assistant</span></div>
     </div>
     <div class="sidebar-footer">
-      <div class="theme-toggle" onclick="toggleTheme()">
+      <div class="theme-toggle" data-action="toggleTheme">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
         <span id="theme-label">Dark</span>
       </div>
@@ -172,7 +208,7 @@ body { font-family: var(--font-sans); background: var(--background); color: var(
   <main class="main" id="main-content">
     <div class="page-header">
       <div class="page-header-left">
-        <button class="btn-icon" onclick="toggleSidebar()"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg></button>
+        <button class="btn-icon" data-action="toggleSidebar"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg></button>
         <h1 class="page-title" id="page-title">Dashboard</h1>
       </div>
       <div class="header-actions" id="header-actions"></div>
@@ -180,28 +216,29 @@ body { font-family: var(--font-sans); background: var(--background); color: var(
 
     <div id="view-dashboard" class="view-section">
       <div id="dashboard-grid" class="grid-4">
-        <div class="kpi-card"><div class="kpi-label">Net Worth</div><div class="kpi-value" id="dash-net-worth">--</div><div class="kpi-meta">Loading...</div></div>
+        <div class="kpi-card"><div class="kpi-label">Net Worth</div><div class="kpi-value" id="dash-net-worth">--</div><div class="kpi-meta" id="dash-net-worth-meta">Loading...</div></div>
         <div class="kpi-card"><div class="kpi-label">Portfolio Value</div><div class="kpi-value" id="dash-portfolio">--</div><div class="kpi-meta">Loading...</div></div>
         <div class="kpi-card"><div class="kpi-label">Monthly Spending</div><div class="kpi-value" id="dash-spending">--</div><div class="kpi-meta">Loading...</div></div>
-        <div class="kpi-card"><div class="kpi-label">Active Subscriptions</div><div class="kpi-value" id="dash-subs">--</div><div class="kpi-meta">Loading...</div></div>
+        <div class="kpi-card"><div class="kpi-label">Active Subscriptions</div><div class="kpi-value" id="dash-subs">--</div><div class="kpi-meta" id="dash-subs-meta">Loading...</div></div>
       </div>
-      <div class="section">
-        <div class="section-header"><h2 class="section-title">Insights &amp; Suggestions</h2></div>
-        <div class="grid-auto">
-          <div class="insight-card"><div class="insight-title">Portfolio Health</div><div class="insight-body" id="insight-health">Calculating...</div></div>
-          <div class="insight-card"><div class="insight-title">Top Performer</div><div class="insight-body" id="insight-top">Calculating...</div></div>
-          <div class="insight-card"><div class="insight-title">Spending Trend</div><div class="insight-body" id="insight-spend">Calculating...</div></div>
-          <div class="insight-card"><div class="insight-title">Goal Progress</div><div class="insight-body" id="insight-goals">Calculating...</div></div>
-        </div>
+      <div class="grid-auto" style="margin-bottom:var(--space-7);">
+        <div class="insight-card"><div class="insight-title">Portfolio Health</div><div class="insight-body" id="insight-health">Calculating...</div></div>
+        <div class="insight-card"><div class="insight-title">Top Performer</div><div class="insight-body" id="insight-top">Calculating...</div></div>
+        <div class="insight-card"><div class="insight-title">Spending Trend</div><div class="insight-body" id="insight-spend">Calculating...</div></div>
+        <div class="insight-card"><div class="insight-title">Goal Progress</div><div class="insight-body" id="insight-goals">Calculating...</div></div>
+      </div>
+      <div class="grid-2" style="margin-bottom:var(--space-7);">
+        <div class="card"><div class="card-header"><span class="card-title">Monthly Spending</span></div><div id="dash-monthly-chart" class="chart-container">Loading...</div></div>
+        <div class="card"><div class="card-header"><span class="card-title">Portfolio Performance</span></div><div id="dash-performance-chart" class="chart-container">Loading...</div></div>
       </div>
       <div class="grid-2">
-        <div class="card"><div class="card-header"><span class="card-title">Asset Allocation</span></div><div id="dash-alloc">Loading...</div></div>
+        <div class="card"><div class="card-header"><span class="card-title">Asset Allocation</span></div><div id="dash-alloc" class="chart-container">Loading...</div></div>
         <div class="card"><div class="card-header"><span class="card-title">Recent Transactions</span></div><table class="data-table"><thead><tr><th>Date</th><th>Amount</th><th>Category</th></tr></thead><tbody id="dash-txns"></tbody></table></div>
       </div>
     </div>
 
     <div id="view-portfolio" class="view-section hidden">
-      <div class="grid-4">
+      <div class="grid-auto">
         <div class="kpi-card"><div class="kpi-label">Total Value</div><div class="kpi-value" id="pf-total">--</div><div class="kpi-meta" id="pf-meta">Loading...</div></div>
         <div class="kpi-card"><div class="kpi-label">Total Gain/Loss</div><div class="kpi-value" id="pf-gain">--</div><div class="kpi-meta" id="pf-gain-meta">Loading...</div></div>
         <div class="kpi-card"><div class="kpi-label">Sharpe Ratio</div><div class="kpi-value" id="pf-sharpe">--</div><div class="kpi-meta">Risk-adjusted return</div></div>
@@ -214,10 +251,24 @@ body { font-family: var(--font-sans); background: var(--background); color: var(
     </div>
 
     <div id="view-spending" class="view-section hidden">
-      <div class="grid-3">
+      <div class="grid-auto">
         <div class="kpi-card"><div class="kpi-label">Total Spend</div><div class="kpi-value" id="spend-total">--</div><div class="kpi-meta" id="spend-total-meta">Loading...</div></div>
         <div class="kpi-card"><div class="kpi-label">Top Category</div><div class="kpi-value" id="spend-top-cat">--</div><div class="kpi-meta" id="spend-top-amt">Loading...</div></div>
         <div class="kpi-card"><div class="kpi-label">Transactions</div><div class="kpi-value" id="spend-count">--</div><div class="kpi-meta">Total entries</div></div>
+      </div>
+      <div class="grid-2" style="margin-bottom:var(--space-6);">
+        <div class="card"><div class="card-header"><span class="card-title">Top 25 Merchants</span></div><div id="spend-merchants-chart" class="chart-container">Loading...</div></div>
+        <div class="card"><div class="card-header"><span class="card-title">Category Split</span></div><div id="spend-category-chart" class="chart-container">Loading...</div></div>
+      </div>
+      <div class="card" style="margin-bottom:var(--space-6);">
+        <div class="card-header"><span class="card-title">Volume Anomaly Model</span><button class="btn" data-action="trainAnomaly">Train from transactions</button></div>
+        <div id="anomaly-status" class="assistant-status">Loading...</div>
+        <div class="assistant-prompt">
+          <input type="number" id="anomaly-amount" value="50" step="0.01" placeholder="Amount">
+          <input type="text" id="anomaly-category" value="Groceries" placeholder="Category">
+          <button class="btn btn-primary" data-action="checkAnomaly">Check</button>
+        </div>
+        <div id="anomaly-result" class="setting-desc" style="margin-top:var(--space-3);"></div>
       </div>
       <div class="card">
         <div class="card-header"><span class="card-title">Expenses</span></div>
@@ -234,6 +285,7 @@ body { font-family: var(--font-sans); background: var(--background); color: var(
 
     <div id="view-networth" class="view-section hidden">
       <div class="card"><div class="net-worth-display"><div class="net-worth-value" id="nw-total">--</div><div class="net-worth-label">Total Net Worth</div><div class="net-worth-breakdown" id="nw-breakdown"></div></div></div>
+      <div class="card" style="margin-top:var(--space-6);"><div class="card-header"><span class="card-title">Net Worth History</span></div><div id="nw-history-chart" class="chart-container">Loading...</div></div>
     </div>
 
     <div id="view-goals" class="view-section hidden">
@@ -241,7 +293,14 @@ body { font-family: var(--font-sans); background: var(--background); color: var(
     </div>
 
     <div id="view-subscriptions" class="view-section hidden">
-      <div class="card" id="subs-content"><div style="padding:var(--space-4);color:var(--text-muted);text-align:center;">Subscription data is analyzed via the CLI. Run <code style="background:var(--surface);padding:2px 6px;border-radius:3px;">jade briefing</code> to see subscription insights.</div></div>
+      <div class="card" style="margin-bottom:var(--space-6);">
+        <div class="card-header"><span class="card-title">Types</span><button class="btn" data-action="openAddSubscriptionType">Add Type</button></div>
+        <div id="subscription-types" class="chart-legend">Loading...</div>
+      </div>
+      <div class="card">
+        <div class="card-header"><span class="card-title">Subscriptions</span></div>
+        <div class="table-wrap"><table class="data-table"><thead><tr><th>Merchant</th><th>Category</th><th>Type</th><th>Cadence</th><th>Per Charge</th><th>Annual</th><th>Charges</th><th>Total Paid</th><th>Last Charged</th><th>Status</th><th></th></tr></thead><tbody id="subscriptions-table"></tbody></table></div>
+      </div>
     </div>
 
     <div id="view-settings" class="view-section hidden">
@@ -250,7 +309,7 @@ body { font-family: var(--font-sans); background: var(--background); color: var(
           <div class="card-header"><span class="card-title">Appearance</span></div>
           <div class="setting-row">
             <div><div class="setting-label">Light Mode</div><div class="setting-desc">Switch between dark and light themes</div></div>
-            <div onclick="toggleTheme()" style="display:flex;align-items:center;gap:var(--space-2);cursor:pointer;padding:var(--space-1) var(--space-2);border-radius:var(--radius-sm);background:var(--surface);font-size:13px;color:var(--text-secondary);"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg><span id="settings-theme-label">Dark</span></div>
+            <div data-action="toggleTheme" style="display:flex;align-items:center;gap:var(--space-2);cursor:pointer;padding:var(--space-1) var(--space-2);border-radius:var(--radius-sm);background:var(--surface);font-size:13px;color:var(--text-secondary);"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg><span id="settings-theme-label">Dark</span></div>
           </div>
         </div>
         <div class="card">
@@ -258,48 +317,109 @@ body { font-family: var(--font-sans); background: var(--background); color: var(
           <div class="setting-row"><div><div class="setting-label">Database Encryption</div><div class="setting-desc">AES-256 via SQLCipher</div></div><span class="badge badge-active">Enabled</span></div>
           <div class="setting-row"><div><div class="setting-label">Auto-backup</div><div class="setting-desc">Daily to ~/.jade/backups</div></div><span class="badge badge-active">Enabled</span></div>
         </div>
-        <div class="card">
-          <div class="card-header"><span class="card-title">AI &amp; Integrations</span></div>
-          <div class="setting-row"><div><div class="setting-label">Local Ollama</div><div class="setting-desc">llama3.2:3b on localhost:11434</div></div><span class="badge badge-active">Connected</span></div>
-          <div class="setting-row"><div><div class="setting-label">Telegram Alerts</div><div class="setting-desc">Price thresholds &amp; weekly summaries</div></div><span class="badge badge-dormant">Disabled</span></div>
+        <div class="card" style="grid-column:1 / -1;">
+          <div class="card-header"><span class="card-title">AI Providers &amp; Keys</span></div>
+          <div id="ai-settings">Loading...</div>
         </div>
         <div class="card">
           <div class="card-header"><span class="card-title">Data Import</span></div>
           <div class="setting-row">
             <div><div class="setting-label">Import Holdings</div><div class="setting-desc">CSV with columns: Ticker, Shares, Cost Basis, Purchase Date</div></div>
-            <input type="file" accept=".csv" id="csv-holdings" class="csv-input" onchange="uploadCSV('holdings', this)" style="display:none">
-            <button class="btn" onclick="document.getElementById('csv-holdings').click()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17,8 12,3 7,8"/><line x1="12" y1="3" x2="12" y2="15"/></svg> Upload CSV</button>
+            <input type="file" accept=".csv" id="csv-holdings" class="csv-input" data-change="uploadCSV" data-value="holdings" style="display:none">
+            <button class="btn" data-action="triggerCsvInput" data-target="csv-holdings"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17,8 12,3 7,8"/><line x1="12" y1="3" x2="12" y2="15"/></svg> Upload CSV</button>
           </div>
           <div class="setting-row" style="border-bottom:none">
             <div><div class="setting-label">Import Expenses</div><div class="setting-desc">CSV with columns: Date, Amount, Category, Description, Account</div></div>
-            <input type="file" accept=".csv" id="csv-expenses" class="csv-input" onchange="uploadCSV('expenses', this)" style="display:none">
-            <button class="btn" onclick="document.getElementById('csv-expenses').click()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17,8 12,3 7,8"/><line x1="12" y1="3" x2="12" y2="15"/></svg> Upload CSV</button>
+            <input type="file" accept=".csv" id="csv-expenses" class="csv-input" data-change="uploadCSV" data-value="expenses" style="display:none">
+            <button class="btn" data-action="triggerCsvInput" data-target="csv-expenses"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17,8 12,3 7,8"/><line x1="12" y1="3" x2="12" y2="15"/></svg> Upload CSV</button>
           </div>
           <div id="import-status" style="padding:var(--space-2) 0;font-size:13px;color:var(--text-muted);display:none;"></div>
+        </div>
+      </div>
+    </div>
+    <div id="view-debt" class="view-section hidden">
+      <div class="section">
+        <div class="section-header"><h2 class="section-title">Debt</h2></div>
+        <div class="card" style="margin-bottom:var(--space-6);">
+          <div class="card-header"><span class="card-title">Annual Income</span></div>
+          <div class="setting-row"><div><div class="setting-label">Income used for ratios</div><div class="setting-desc">Debt-to-income, savings rate and expense ratio use this value when set</div></div>
+            <input id="income-annual" type="number" step="0.01" min="0" placeholder="e.g. 60000" style="max-width:180px;">
+            <button class="btn btn-primary" data-action="saveIncome">Save</button></div>
+          <div id="income-status" class="setting-desc"></div>
+        </div>
+        <div class="grid-4"><div class="kpi-card"><div class="kpi-label">Total Debt</div><div class="kpi-value" id="debt-total">--</div></div><div class="kpi-card"><div class="kpi-label">Debt to Income</div><div class="kpi-value" id="debt-ratio">--</div></div></div>
+      </div>
+    </div>
+    <div id="view-metrics" class="view-section hidden">
+      <div class="section">
+        <div class="section-header"><h2 class="section-title">Financial Metrics</h2></div>
+        <div id="metrics-grid" class="grid-4"></div>
+      </div>
+    </div>
+    <div id="view-wishlist" class="view-section hidden">
+      <div class="section">
+        <div class="section-header"><h2 class="section-title">Wishlists</h2></div>
+        <div style="display:flex;gap:var(--space-3);align-items:center;margin-bottom:var(--space-4);">
+          <button class="tab-pill active" id="wishlist-tab-name" data-action="setWishlistMode" data-value="name">By Name</button>
+          <button class="tab-pill" id="wishlist-tab-object" data-action="setWishlistMode" data-value="object">By Item</button>
+          <button class="btn" style="margin-left:auto;" data-action="exportWishlists">Export CSV</button>
+        </div>
+        <div class="card">
+          <div class="table-wrap"><table class="data-table"><thead><tr><th>List</th><th>Item</th><th>Category</th><th>Price</th><th>URL</th><th>Got it</th><th></th></tr></thead><tbody id="wishlist-items"></tbody></table></div>
+        </div>
+      </div>
+    </div>
+    <div id="view-convert" class="view-section hidden">
+      <div class="section">
+        <div class="section-header"><h2 class="section-title">Currency Conversion</h2></div>
+        <div class="assistant-card">
+          <div class="assistant-prompt">
+            <input type="number" id="convert-amount" value="100" step="0.01">
+            <input type="text" id="convert-base" value="USD" maxlength="3">
+            <input type="text" id="convert-quote" value="EUR" maxlength="3">
+            <button class="btn btn-primary" data-action="convertCurrency">Convert</button>
+          </div>
+          <div id="convert-result" class="assistant-status" style="margin-top:var(--space-3);"></div>
+        </div>
+      </div>
+    </div>
+    <div id="view-assistant" class="view-section hidden">
+      <div class="section">
+        <div class="section-header"><h2 class="section-title">Assistant</h2></div>
+        <div class="assistant-card">
+          <div id="assistant-availability" class="assistant-status">Status: loading...</div>
+          <div class="assistant-prompt">
+            <input type="text" id="assistant-question" placeholder="Ask about your finances..." data-keydown="askAssistant">
+            <button class="btn btn-primary" data-action="askAssistant">Ask</button>
+          </div>
+        </div>
+        <div class="assistant-card">
+          <div class="card-header"><div class="card-title">Recent exchanges</div></div>
+          <div id="assistant-history" class="assistant-muted">Session only. No exchanges yet.</div>
         </div>
       </div>
     </div>
   </main>
 </div>
 
-<div class="modal-overlay" id="modal-overlay" onclick="closeModal(event)">
+<div class="modal-overlay" id="modal-overlay" data-action="closeModal" data-event="click">
   <div class="modal" id="modal-content">
     <div class="modal-title" id="modal-title"></div>
     <div id="modal-body"></div>
     <div class="form-actions">
-      <button class="btn" onclick="closeModal()">Cancel</button>
-      <button class="btn btn-primary" id="modal-submit" onclick="modalSubmit()">Save</button>
+      <button class="btn" data-action="closeModal">Cancel</button>
+      <button class="btn btn-primary" id="modal-submit" data-action="modalSubmit">Save</button>
     </div>
   </div>
 </div>
 
-<script>
+<script nonce="__JADE_CSP_NONCE__">
 let currentView = 'dashboard';
+let assistantExchanges = [];
 
 function toggleSidebar() {
   document.getElementById('sidebar').classList.toggle('closed');
   document.getElementById('main-content').classList.toggle('expanded');
-  document.getElementById('sidebar-overlay').classList.toggle('visible');
 }
 
 function switchView(name) {
@@ -310,13 +430,16 @@ function switchView(name) {
   document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
   const navItem = document.querySelector('.nav-item[data-view="' + name + '"]');
   if (navItem) navItem.classList.add('active');
-  const titles = { dashboard:'Dashboard', portfolio:'Portfolio', spending:'Spending', networth:'Net Worth', goals:'Goals', budget:'Budget', subscriptions:'Subscriptions', settings:'Settings' };
+  const titles = { dashboard:'Dashboard', portfolio:'Portfolio', spending:'Spending', networth:'Net Worth', goals:'Goals', budget:'Budget', subscriptions:'Subscriptions', settings:'Settings', assistant:'Assistant', debt:'Debt', metrics:'Metrics', wishlist:'Wishlist', convert:'Convert' };
   document.getElementById('page-title').textContent = titles[name] || 'Dashboard';
   const ha = document.getElementById('header-actions');
   ha.innerHTML = '';
-  if (name === 'portfolio') ha.innerHTML = '<button class="btn btn-primary" onclick="openAddPosition()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg> Add Position</button>';
-  if (name === 'spending') ha.innerHTML = '<button class="btn btn-primary" onclick="openAddExpense()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg> Add Expense</button>';
-  if (name === 'goals') ha.innerHTML = '<button class="btn btn-primary" onclick="openAddGoal()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg> Add Goal</button>';
+  if (name === 'portfolio') ha.innerHTML = '<button class="btn btn-primary" data-action="openAddPosition"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg> Add Position</button>';
+  if (name === 'spending') ha.innerHTML = '<button class="btn btn-primary" data-action="openAddExpense"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg> Add Expense</button>';
+  if (name === 'goals') ha.innerHTML = '<button class="btn btn-primary" data-action="openAddGoal"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg> Add Goal</button>';
+  if (name === 'subscriptions') ha.innerHTML = '<button class="btn btn-primary" data-action="openAddSubscription">Add Subscription</button>';
+  if (name === 'wishlist') ha.innerHTML = '<button class="btn btn-primary" data-action="openAddWishlist">Add Item</button>';
+  if (name === 'assistant') ha.innerHTML = '<button class="btn" data-action="confirmClearAssistantHistory">Clear session</button>';
   loadView(name);
 }
 
@@ -327,6 +450,467 @@ function loadView(name) {
   if (name === 'budget') loadBudget();
   if (name === 'networth') loadNetWorth();
   if (name === 'goals') loadGoals();
+  if (name === 'assistant') loadAssistantStatus();
+  if (name === 'debt') loadDebt();
+  if (name === 'metrics') loadMetrics();
+  if (name === 'wishlist') loadWishlist();
+  if (name === 'subscriptions') loadSubscriptions();
+  if (name === 'settings') loadSettings();
+  if (name === 'convert') document.getElementById('convert-result').textContent = '';
+}
+
+async function loadIncome() {
+  try {
+    const data = await api('/api/settings/income');
+    const input = document.getElementById('income-annual');
+    if (input) input.value = data.annual_income || '';
+  } catch (e) {
+    document.getElementById('income-status').textContent = e.message;
+  }
+}
+async function saveIncome() {
+  const status = document.getElementById('income-status');
+  const value = parseFloat(document.getElementById('income-annual').value);
+  if (!Number.isFinite(value) || value < 0) { status.textContent = 'Enter a valid income.'; return; }
+  try {
+    await api('/api/settings/income', { method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ annual_income: value }) });
+    status.textContent = 'Income saved.';
+    loadDebt();
+  } catch (e) { status.textContent = e.message; }
+}
+async function loadDebt() {
+  loadIncome();
+  try {
+    const data = await api('/api/debt/summary');
+    document.getElementById('debt-total').textContent = data.total_debt;
+    document.getElementById('debt-ratio').textContent = data.debt_to_income === null ? 'no data' : data.debt_to_income;
+  } catch (e) {
+    document.getElementById('debt-total').textContent = e.message;
+  }
+}
+
+async function loadMetrics() {
+  const grid = document.getElementById('metrics-grid');
+  grid.textContent = 'Loading...';
+  try {
+    const data = await api('/api/metrics');
+    grid.innerHTML = Object.keys(data).map(key =>
+      '<div class="kpi-card"><div class="kpi-label">' + escapeHtml(key.replace(/_/g, ' ')) +
+      '</div><div class="kpi-value">' + escapeHtml(String(data[key])) + '</div></div>'
+    ).join('');
+  } catch (e) {
+    grid.textContent = e.message;
+  }
+}
+
+let wishlistMode = 'name';
+function setWishlistMode(mode) {
+  wishlistMode = mode;
+  document.getElementById('wishlist-tab-name').classList.toggle('active', mode === 'name');
+  document.getElementById('wishlist-tab-object').classList.toggle('active', mode === 'object');
+  loadWishlist();
+}
+async function loadWishlist() {
+  const tbody = document.getElementById('wishlist-items');
+  tbody.innerHTML = '';
+  try {
+    const items = await api('/api/wishlists');
+    if (!items.length) {
+      tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--text-muted);">No wishlist items yet.</td></tr>';
+      return;
+    }
+    const row = item => '<tr>' +
+      '<td class="td-primary">' + escapeHtml(item.list_name) + '</td>' +
+      '<td>' + escapeHtml(item.item) + '</td>' +
+      '<td>' + escapeHtml(item.category || 'Uncategorized') + '</td>' +
+      '<td class="td-mono">$' + Number(item.price || 0).toFixed(2) + '</td>' +
+      '<td class="td-mono">' + (safeUrl(item.url) ? '<a href="' + escapeHtml(safeUrl(item.url)) + '" target="_blank" rel="noopener">link</a>' : '') + '</td>' +
+      '<td><input type="checkbox" ' + (item.status === 'bought' ? 'checked' : '') + ' data-change="toggleWishlistBought" data-id="' + item.id + '"></td>' +
+      '<td><button class="btn btn-ghost" style="padding:2px 6px;font-size:11px;" data-action="openEditWishlist" data-id="' + item.id + '">Edit</button>' +
+      '<button class="btn btn-ghost" style="padding:2px 6px;font-size:11px;color:var(--error);" data-action="deleteWishlist" data-id="' + item.id + '">Delete</button></td></tr>';
+    if (wishlistMode === 'object') {
+      items.slice().sort((a, b) => a.list_name.localeCompare(b.list_name) || a.item.localeCompare(b.item)).forEach(i => tbody.innerHTML += row(i));
+    } else {
+      const groups = {};
+      items.forEach(i => { (groups[i.list_name] = groups[i.list_name] || []).push(i); });
+      Object.keys(groups).sort().forEach(name => {
+        tbody.innerHTML += '<tr><td colspan="7" style="background:var(--surface);font-weight:600;color:var(--primary);">' +
+          escapeHtml(name) + ' &middot; ' + groups[name].length + ' Items</td></tr>';
+        groups[name].forEach(i => tbody.innerHTML += row(i));
+      });
+    }
+  } catch (e) {
+    tbody.innerHTML = '<tr><td colspan="7">' + escapeHtml(e.message) + '</td></tr>';
+  }
+}
+function openAddWishlist() {
+  openModal('Add Wishlist Item', `<div class="form-group"><label>List Name</label><input id="f-wl-list" placeholder="Christmas"></div>
+    <div class="form-group"><label>Item</label><input id="f-wl-item" placeholder="Airpods 5"></div>
+    <div class="form-group"><label>Category</label><input id="f-wl-cat" placeholder="Electronics"></div>
+    <div class="form-group"><label>Price</label><input id="f-wl-price" type="number" step="0.01" value="0"></div>
+    <div class="form-group"><label>URL</label><input id="f-wl-url" placeholder="www.apple.com/airpods-5"></div>`);
+  modalCb = async () => {
+    await api('/api/wishlists', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({
+      list_name: document.getElementById('f-wl-list').value.trim(),
+      item: document.getElementById('f-wl-item').value.trim(),
+      category: document.getElementById('f-wl-cat').value.trim() || 'Uncategorized',
+      price: parseFloat(document.getElementById('f-wl-price').value) || 0,
+      url: document.getElementById('f-wl-url').value.trim()
+    }) });
+    closeModal(); loadWishlist();
+  };
+}
+async function openEditWishlist(id) {
+  const item = (await api('/api/wishlists')).find(i => i.id === id);
+  if (!item) return;
+  openModal('Edit Wishlist Item', `<div class="form-group"><label>List Name</label><input id="f-wl-list" value="${escapeHtml(item.list_name)}"></div>
+    <div class="form-group"><label>Item</label><input id="f-wl-item" value="${escapeHtml(item.item)}"></div>
+    <div class="form-group"><label>Category</label><input id="f-wl-cat" value="${escapeHtml(item.category || '')}"></div>
+    <div class="form-group"><label>Price</label><input id="f-wl-price" type="number" step="0.01" value="${item.price}"></div>
+    <div class="form-group"><label>URL</label><input id="f-wl-url" value="${escapeHtml(item.url || '')}"></div>`);
+  modalCb = async () => {
+    await api('/api/wishlists/' + id, { method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify({
+      list_name: document.getElementById('f-wl-list').value.trim(),
+      item: document.getElementById('f-wl-item').value.trim(),
+      category: document.getElementById('f-wl-cat').value.trim(),
+      price: parseFloat(document.getElementById('f-wl-price').value) || 0,
+      url: document.getElementById('f-wl-url').value.trim()
+    }) });
+    closeModal(); loadWishlist();
+  };
+}
+async function toggleWishlistBought(id, bought) {
+  await api('/api/wishlists/' + id, { method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ bought: bought }) });
+}
+async function deleteWishlist(id) {
+  if (!confirm('Delete this wishlist item?')) return;
+  await api('/api/wishlists/' + id, { method:'DELETE' });
+  loadWishlist();
+}
+async function exportWishlists() {
+  const response = await fetch('/api/wishlists/export');
+  const blob = await response.blob();
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url; link.download = 'wishlists.csv'; link.click();
+  URL.revokeObjectURL(url);
+}
+
+async function convertCurrency() {
+  const result = document.getElementById('convert-result');
+  result.textContent = 'Converting...';
+  try {
+    const data = await api('/api/convert', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({
+        amount: parseFloat(document.getElementById('convert-amount').value),
+        base: document.getElementById('convert-base').value.trim().toUpperCase(),
+        quote: document.getElementById('convert-quote').value.trim().toUpperCase()
+      })
+    });
+    result.textContent = data.amount + ' ' + data.base + ' = ' + data.converted + ' ' + data.quote;
+  } catch (e) {
+    result.textContent = e.message;
+  }
+}
+
+async function loadAssistantStatus() {
+  try {
+    const status = await api('/api/assistant/status');
+    document.getElementById('assistant-availability').textContent = 'Status: ' + status.label;
+  } catch (e) {
+    document.getElementById('assistant-availability').textContent = 'Status: ' + e.message;
+  }
+}
+
+function confirmClearAssistantHistory() {
+  openModal('Clear assistant session', '<p style="color:var(--text-secondary);font-size:13px;">Delete all exchanges in this session permanently? This cannot be undone.</p>');
+  modalCb = () => {
+    assistantExchanges = [];
+    renderAssistantHistory();
+    closeModal();
+  };
+}
+function renderAssistantHistory() {
+  const container = document.getElementById('assistant-history');
+  if (!container) return;
+  if (!assistantExchanges.length) {
+    container.textContent = 'Session only. No exchanges yet.';
+    return;
+  }
+  container.innerHTML = assistantExchanges.map(item =>
+    '<div class="assistant-exchange"><div class="assistant-question">' +
+    escapeHtml(item.question) + '</div><div class="assistant-answer">' +
+    escapeHtml(item.answer) + '</div></div>'
+  ).join('');
+}
+
+function escapeHtml(text) {
+  return String(text).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+}
+
+const CHART_COLORS = ['var(--primary)', 'var(--accent)', 'var(--warning)', 'var(--secondary)', 'var(--error)', '#8FB89C'];
+function moneyShort(value) {
+  const n = Number(value) || 0;
+  return '$' + n.toLocaleString(undefined, {maximumFractionDigits:0});
+}
+function svgLineChart(entries) {
+  const el = entries.filter(e => Number.isFinite(Number(e.value)));
+  if (!el.length) return '<div style="padding:var(--space-5);color:var(--text-muted);">no data</div>';
+  const w = 600, h = 220, pad = 40;
+  const values = el.map(e => Number(e.value));
+  const min = Math.min(...values), max = Math.max(...values);
+  const span = (max - min) || 1;
+  const x = i => pad + i * ((w - 2 * pad) / Math.max(1, el.length - 1));
+  const y = v => h - pad - ((Number(v) - min) / span) * (h - 2 * pad);
+  let grid = '';
+  for (let i = 0; i <= 4; i++) {
+    const gy = pad + i * ((h - 2 * pad) / 4);
+    grid += '<line class="chart-grid" x1="' + pad + '" y1="' + gy + '" x2="' + (w - pad) + '" y2="' + gy + '"/>';
+  }
+  const points = el.map((e, i) => x(i) + ',' + y(e.value)).join(' ');
+  let labels = '';
+  el.forEach((e, i) => {
+    if (i % Math.ceil(el.length / 5) === 0 || i === el.length - 1) {
+      labels += '<text class="chart-label" x="' + x(i) + '" y="' + (h - 8) + '" text-anchor="middle">' + escapeHtml(String(e.label).slice(0, 10)) + '</text>';
+    }
+  });
+  return '<svg class="chart-svg" viewBox="0 0 ' + w + ' ' + h + '" preserveAspectRatio="none">' + grid +
+    '<polyline class="chart-line" points="' + points + '"/>' + labels +
+    '<text class="chart-value" x="' + pad + '" y="20">' + moneyShort(max) + '</text></svg>';
+}
+function svgBarChart(entries, horizontal) {
+  const el = entries.filter(e => Number.isFinite(Number(e.value))).slice(0, 25);
+  if (!el.length) return '<div style="padding:var(--space-5);color:var(--text-muted);">no data</div>';
+  const w = 600, h = 220, pad = 40;
+  const max = Math.max(...el.map(e => Math.abs(Number(e.value)))) || 1;
+  let bars = '';
+  if (horizontal) {
+    const rowH = Math.min(18, (h - 2 * pad) / el.length);
+    el.forEach((e, i) => {
+      const len = (Math.abs(Number(e.value)) / max) * (w - 2 * pad - 110);
+      bars += '<text class="chart-label" x="' + pad + '" y="' + (pad + i * rowH + 9) + '">' + escapeHtml(String(e.label).slice(0, 18)) + '</text>';
+      bars += '<rect class="chart-bar" x="' + (pad + 105) + '" y="' + (pad + i * rowH) + '" width="' + len + '" height="' + Math.max(6, rowH - 4) + '"/>';
+      bars += '<text class="chart-value" x="' + (pad + 110 + len) + '" y="' + (pad + i * rowH + 9) + '">' + moneyShort(e.value) + '</text>';
+    });
+    return '<svg class="chart-svg" viewBox="0 0 ' + w + ' ' + h + '" preserveAspectRatio="none">' + bars + '</svg>';
+  }
+  const bw = (w - 2 * pad) / el.length;
+  el.forEach((e, i) => {
+    const bh = (Math.abs(Number(e.value)) / max) * (h - 2 * pad);
+    bars += '<rect class="chart-bar" x="' + (pad + i * bw + 2) + '" y="' + (h - pad - bh) + '" width="' + Math.max(2, bw - 4) + '" height="' + bh + '"/>';
+    bars += '<text class="chart-label" x="' + (pad + i * bw + bw / 2) + '" y="' + (h - 8) + '" text-anchor="middle">' + escapeHtml(String(e.label).slice(0, 8)) + '</text>';
+  });
+  return '<svg class="chart-svg" viewBox="0 0 ' + w + ' ' + h + '" preserveAspectRatio="none">' + bars + '</svg>';
+}
+function svgPieChart(entries) {
+  const el = entries.filter(e => Number(e.value) > 0);
+  if (!el.length) return '<div style="padding:var(--space-5);color:var(--text-muted);">no data</div>';
+  const total = el.reduce((s, e) => s + Number(e.value), 0);
+  let angle = -Math.PI / 2;
+  let paths = '';
+  let legend = '';
+  el.forEach((e, i) => {
+    const sweep = (Number(e.value) / total) * Math.PI * 2;
+    const end = angle + sweep;
+    const x1 = 110 + 90 * Math.cos(angle), y1 = 110 + 90 * Math.sin(angle);
+    const x2 = 110 + 90 * Math.cos(end), y2 = 110 + 90 * Math.sin(end);
+    const large = sweep > Math.PI ? 1 : 0;
+    paths += '<path d="M110,110 L' + x1 + ',' + y1 + ' A90,90 0 ' + large + ',1 ' + x2 + ',' + y2 + ' Z" style="fill:' + CHART_COLORS[i % CHART_COLORS.length] + ';opacity:0.85"/>';
+    legend += '<span><span class="legend-dot" style="background:' + CHART_COLORS[i % CHART_COLORS.length] + '"></span>' + escapeHtml(String(e.label)) + ' ' + (Number(e.value) / total * 100).toFixed(0) + '%</span>';
+    angle = end;
+  });
+  return '<svg class="chart-svg" viewBox="0 0 220 220">' + paths + '</svg><div class="chart-legend">' + legend + '</div>';
+}
+
+async function loadSubscriptions() {
+  const tbody = document.getElementById('subscriptions-table');
+  tbody.innerHTML = '';
+  try {
+    const items = await api('/api/subscriptions');
+    if (!items.length) {
+      tbody.innerHTML = '<tr><td colspan="11" style="text-align:center;color:var(--text-muted);">No subscriptions yet.</td></tr>';
+    }
+    items.forEach(s => {
+      const cls = s.status === 'active' ? 'badge-active' : 'badge-dormant';
+      tbody.innerHTML += '<tr><td class="td-primary">' + escapeHtml(s.merchant) + '</td><td>' + escapeHtml(s.category) + '</td><td>' + escapeHtml(s.type) + '</td><td>' + escapeHtml(s.cadence) + '</td><td class="td-mono">$' + Number(s.per_charge || 0).toFixed(2) + '</td><td class="td-mono">$' + Number(s.annual || 0).toFixed(2) + '</td><td class="td-mono">' + s.charges + '</td><td class="td-mono">$' + Number(s.total_paid || 0).toFixed(2) + '</td><td class="td-mono">' + escapeHtml(s.last_charged || '--') + '</td><td><span class="badge ' + cls + '">' + escapeHtml(s.status) + '</span></td><td><button class="btn btn-ghost" style="padding:2px 6px;font-size:11px;" data-action="openEditSubscription" data-id="' + s.id + '">Edit</button><button class="btn btn-ghost" style="padding:2px 6px;font-size:11px;color:var(--error);" data-action="deleteSubscription" data-id="' + s.id + '">Delete</button></td></tr>';
+    });
+  } catch (e) {
+    tbody.innerHTML = '<tr><td colspan="11">' + escapeHtml(e.message) + '</td></tr>';
+  }
+  const types = await api('/api/subscription-types').catch(() => []);
+  const holder = document.getElementById('subscription-types');
+  holder.innerHTML = types.length ? types.map(t => '<span class="tab-pill">' + escapeHtml(t) + '<button class="btn btn-ghost" style="padding:0 4px;" data-action="deleteSubscriptionType" data-value="' + encodeURIComponent(t) + '">&times;</button></span>').join('') : 'no types';
+}
+
+async function loadAnomalyStatus() {
+  const holder = document.getElementById('anomaly-status');
+  try {
+    const state = await api('/api/anomalies/status');
+    holder.textContent = 'Isolation Forest: ' + state.label;
+  } catch (e) {
+    holder.textContent = e.message;
+  }
+}
+async function trainAnomaly() {
+  const holder = document.getElementById('anomaly-status');
+  holder.textContent = 'Training...';
+  try {
+    const result = await api('/api/anomalies/train', { method:'POST' });
+    holder.textContent = 'Isolation Forest: Trained on ' + result.samples + ' transactions';
+  } catch (e) {
+    holder.textContent = e.message;
+  }
+}
+async function checkAnomaly() {
+  const result = document.getElementById('anomaly-result');
+  result.textContent = 'Checking...';
+  try {
+    const data = await api('/api/anomalies/check', {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        amount: parseFloat(document.getElementById('anomaly-amount').value),
+        category: document.getElementById('anomaly-category').value.trim() || 'Uncategorized'
+      })
+    });
+    result.textContent = data.anomaly ? 'Anomaly detected (score ' + data.score + ')' : 'Normal transaction (score ' + data.score + ')';
+  } catch (e) {
+    result.textContent = e.message;
+  }
+}
+function subscriptionForm(s) {
+  return `<div class="form-group"><label>Merchant</label><input id="f-s-merchant" value="${s ? escapeHtml(s.merchant) : ''}"></div>
+  <div class="form-group"><label>Category</label><input id="f-s-cat" value="${s ? escapeHtml(s.category) : 'Uncategorized'}"></div>
+  <div class="form-group"><label>Type</label><input id="f-s-type" value="${s ? escapeHtml(s.type) : 'Subscription'}"></div>
+  <div class="form-group"><label>Cadence</label><select id="f-s-cadence"><option value="weekly">weekly</option><option value="monthly" selected>monthly</option><option value="quarterly">quarterly</option><option value="yearly">yearly</option></select></div>
+  <div class="form-group"><label>Per Charge</label><input id="f-s-charge" type="number" step="0.01" value="${s ? s.per_charge : 0}"></div>
+  <div class="form-group"><label>Charges</label><input id="f-s-count" type="number" value="${s ? s.charges : 0}"></div>
+  <div class="form-group"><label>Last Charged</label><input id="f-s-last" type="date" value="${s ? (s.last_charged || '') : ''}"></div>`;
+}
+function openAddSubscription() {
+  openModal('Add Subscription', subscriptionForm(null));
+  modalCb = async () => {
+    await api('/api/subscriptions', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({
+      merchant: document.getElementById('f-s-merchant').value.trim(),
+      category: document.getElementById('f-s-cat').value.trim() || 'Uncategorized',
+      type: document.getElementById('f-s-type').value.trim() || 'Subscription',
+      cadence: document.getElementById('f-s-cadence').value,
+      per_charge: parseFloat(document.getElementById('f-s-charge').value) || 0,
+      charges: parseInt(document.getElementById('f-s-count').value) || 0,
+      last_charged: document.getElementById('f-s-last').value || null,
+      status: 'active'
+    }) });
+    closeModal(); loadSubscriptions();
+  };
+}
+async function openEditSubscription(id) {
+  const s = (await api('/api/subscriptions')).find(x => x.id === id);
+  if (!s) return;
+  openModal('Edit Subscription', subscriptionForm(s));
+  modalCb = async () => {
+    await api('/api/subscriptions/' + id, { method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify({
+      merchant: document.getElementById('f-s-merchant').value.trim(),
+      category: document.getElementById('f-s-cat').value.trim(),
+      type: document.getElementById('f-s-type').value.trim(),
+      cadence: document.getElementById('f-s-cadence').value,
+      per_charge: parseFloat(document.getElementById('f-s-charge').value) || 0,
+      charges: parseInt(document.getElementById('f-s-count').value) || 0,
+      last_charged: document.getElementById('f-s-last').value || null
+    }) });
+    closeModal(); loadSubscriptions();
+  };
+}
+async function deleteSubscription(id) {
+  if (!confirm('Delete this subscription?')) return;
+  await api('/api/subscriptions/' + id, { method:'DELETE' });
+  loadSubscriptions();
+}
+function openAddSubscriptionType() {
+  openModal('Add Subscription Type', '<div class="form-group"><label>Name</label><input id="f-st-name" placeholder="Membership"></div>');
+  modalCb = async () => {
+    await api('/api/subscription-types', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ name: document.getElementById('f-st-name').value.trim() }) });
+    closeModal(); loadSubscriptions();
+  };
+}
+async function deleteSubscriptionType(name) {
+  await api('/api/subscription-types/' + encodeURIComponent(decodeURIComponent(name)), { method:'DELETE' });
+  loadSubscriptions();
+}
+
+async function loadSettings() {
+  const holder = document.getElementById('ai-settings');
+  holder.textContent = 'Loading...';
+  try {
+    const data = await api('/api/settings/ai');
+    const providers = data.providers;
+    const options = providers.map(p => '<option value="' + p.name + '"' + (p.name === data.provider ? ' selected' : '') + '>' + p.name + (p.configured ? ' (configured)' : '') + '</option>').join('');
+    holder.innerHTML = `<div class="setting-row"><div><div class="setting-label">Provider</div><div class="setting-desc">Select which provider the assistant uses first</div></div><select id="f-ai-provider" data-change="populateAiModels">${options}</select></div>
+      <div class="setting-row"><div><div class="setting-label">Model</div><div class="setting-desc">Type any model id; suggestions are optional</div></div><input id="f-ai-model" list="ai-model-options" value="${escapeHtml(data.model || '')}" placeholder="e.g. llama3.2:3b"><datalist id="ai-model-options"></datalist></div>
+      <div class="setting-row"><div><div class="setting-label">API Key</div><div class="setting-desc">Stored locally in keyring or encrypted file. Never displayed.</div></div><input id="f-ai-key" type="password" placeholder="New key"></div>
+      <div style="display:flex;gap:var(--space-3);margin-top:var(--space-4);"><button class="btn btn-primary" data-action="saveAiKey">Save Key</button><button class="btn" data-action="deleteAiKey">Delete Key</button><button class="btn" data-action="saveAiSelection">Save Provider &amp; Model</button></div>
+      <div id="ai-settings-status" class="setting-desc" style="margin-top:var(--space-3);"></div>`;
+    window.aiProviders = providers;
+    populateAiModels(data.model);
+  } catch (e) {
+    holder.textContent = e.message;
+  }
+}
+function populateAiModels(selected) {
+  const provider = (window.aiProviders || []).find(p => p.name === document.getElementById('f-ai-provider').value);
+  const select = document.getElementById('f-ai-model');
+  if (!provider || !select) return;
+  const input = document.getElementById('f-ai-model');
+  if (selected) input.value = selected;
+  document.getElementById('ai-model-options').innerHTML = provider.models.map(m => '<option value="' + escapeHtml(m) + '"></option>').join('');
+}
+async function saveAiKey() {
+  const status = document.getElementById('ai-settings-status');
+  const key = document.getElementById('f-ai-key').value.trim();
+  if (!key) { status.textContent = 'Enter a key first.'; return; }
+  try {
+    await api('/api/settings/ai/key', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ provider: document.getElementById('f-ai-provider').value, key: key }) });
+    document.getElementById('f-ai-key').value = '';
+    status.textContent = 'Key saved locally.';
+  } catch (e) { status.textContent = e.message; }
+}
+async function deleteAiKey() {
+  const status = document.getElementById('ai-settings-status');
+  try {
+    await api('/api/settings/ai/key/' + document.getElementById('f-ai-provider').value, { method:'DELETE' });
+    status.textContent = 'Key deleted.';
+  } catch (e) { status.textContent = e.message; }
+}
+async function saveAiSelection() {
+  const status = document.getElementById('ai-settings-status');
+  try {
+    await api('/api/settings/ai/selection', { method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ provider: document.getElementById('f-ai-provider').value, model: document.getElementById('f-ai-model').value }) });
+    status.textContent = 'Provider and model saved.';
+  } catch (e) { status.textContent = e.message; }
+}
+
+async function askAssistant() {
+  const input = document.getElementById('assistant-question');
+  const question = input.value.trim();
+  if (!question) return;
+  input.value = '';
+  const container = document.getElementById('assistant-history');
+  container.textContent = 'Thinking...';
+  try {
+    const result = await api('/api/ask', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({question: question})
+    });
+    assistantExchanges.push({question: result.question, answer: result.answer});
+    assistantExchanges = assistantExchanges.slice(-5);
+    document.getElementById('assistant-availability').textContent = 'Status: ' + result.availability_label;
+  } catch (e) {
+    assistantExchanges.push({question: question, answer: 'Error: ' + e.message});
+    assistantExchanges = assistantExchanges.slice(-5);
+  }
+  renderAssistantHistory();
 }
 
 function toggleTheme() {
@@ -338,8 +922,91 @@ function toggleTheme() {
   document.getElementById('settings-theme-label').textContent = label;
 }
 
-function api(path, opts) {
-  return fetch(path, opts || {}).then(r => r.ok ? r.json() : r.json().then(e => { throw new Error(e.detail || 'API error'); }));
+let jadeCsrfToken = '';
+async function api(path, opts) {
+  if (!jadeCsrfToken) {
+    const response = await fetch('/api/csrf');
+    const payload = await response.json();
+    jadeCsrfToken = payload.token;
+  }
+  const options = opts || {};
+  const method = (options.method || 'GET').toUpperCase();
+  const headers = new Headers(options.headers || {});
+  if (!['GET', 'HEAD', 'OPTIONS'].includes(method)) headers.set('X-Jade-CSRF', jadeCsrfToken);
+  const response = await fetch(path, { ...options, headers });
+  if (!response.ok) {
+    const payload = await response.json().catch(() => ({}));
+    throw new Error(payload.detail || 'API error');
+  }
+  return response.json();
+}
+// Inline event handlers are blocked by the nonce-based CSP, so all actions are
+// dispatched from this single trusted listener. Arguments travel as data
+// attributes; data-id is numeric and data-value is URI-encoded text.
+const ACTION_HANDLERS = {
+  askAssistant, checkAnomaly, closeModal, confirmClearAssistantHistory,
+  convertCurrency, deleteAiKey, deleteExpense, deletePosition,
+  deleteSubscription, deleteSubscriptionType, deleteWishlist, exportWishlists,
+  modalSubmit, openAddExpense, openAddGoal, openAddPosition, openAddSubscription,
+  openAddSubscriptionType, openAddWishlist, openEditSubscription, openEditWishlist,
+  saveAiKey, saveAiSelection, saveIncome, setWishlistMode, switchView,
+  toggleSidebar, toggleTheme, trainAnomaly, updateGoal,
+};
+
+function triggerCsvInput(target) {
+  const input = document.getElementById(target);
+  if (input) input.click();
+}
+
+// Change and Enter-key handlers follow the same delegation pattern because
+// inline handlers are blocked by the nonce-based CSP.
+document.addEventListener('change', (event) => {
+  const element = event.target.closest('[data-change]');
+  if (!element) return;
+  const action = element.getAttribute('data-change');
+  if (action === 'uploadCSV') {
+    uploadCSV(element.getAttribute('data-value'), element);
+  } else if (action === 'toggleWishlistBought') {
+    toggleWishlistBought(Number(element.getAttribute('data-id')), element.checked);
+  } else if (action === 'populateAiModels') {
+    populateAiModels();
+  }
+});
+
+document.addEventListener('keydown', (event) => {
+  if (event.key !== 'Enter') return;
+  const element = event.target.closest('[data-keydown]');
+  if (element && element.getAttribute('data-keydown') === 'askAssistant') askAssistant();
+});
+
+document.addEventListener('click', (event) => {
+  const element = event.target.closest('[data-action]');
+  if (!element) return;
+  const action = element.getAttribute('data-action');
+  if (action === 'triggerCsvInput') {
+    triggerCsvInput(element.getAttribute('data-target'));
+    return;
+  }
+  const handler = ACTION_HANDLERS[action];
+  if (!handler) return;
+  const rawId = element.getAttribute('data-id');
+  const rawValue = element.getAttribute('data-value');
+  let args = [];
+  if (rawId !== null) args = [Number(rawId)];
+  else if (rawValue !== null) args = [decodeURIComponent(rawValue)];
+  if (element.hasAttribute('data-event')) args = [event];
+  handler(...args);
+});
+
+function safeUrl(value) {
+  const raw = String(value || '').trim();
+  if (!raw) return '';
+  try {
+    const parsed = new URL(raw, window.location.origin);
+    return ['http:', 'https:'].includes(parsed.protocol) ? parsed.href : '';
+  } catch (e) {
+    return '';
+  }
 }
 
 function openModal(title, bodyHtml) {
@@ -410,27 +1077,43 @@ function openAddGoal() {
 }
 
 function loadDashboard() {
+  api('/api/net-worth/summary').then(d => {
+    document.getElementById('dash-net-worth').textContent = '$' + Number(d.net_worth || 0).toLocaleString(undefined, {minimumFractionDigits:2});
+    document.getElementById('dash-net-worth-meta').textContent = 'Cash + Investments + Assets';
+  }).catch(() => {});
+  api('/api/subscriptions').then(d => {
+    const active = d.filter(s => s.status === 'active').length;
+    document.getElementById('dash-subs').textContent = active;
+    document.getElementById('dash-subs-meta').textContent = d.length + ' tracked';
+  }).catch(() => {});
   api('/api/portfolio').then(d => {
-    document.getElementById('dash-net-worth').textContent = '$' + d.total_value.toLocaleString(undefined, {minimumFractionDigits:2});
     document.getElementById('dash-portfolio').textContent = '$' + d.total_value.toLocaleString(undefined, {minimumFractionDigits:2});
     const gain = d.total_gain;
     document.querySelector('#dash-portfolio').parentElement.querySelector('.kpi-meta').textContent = gain >= 0 ? 'Gain: +$' + gain.toLocaleString() : 'Loss: -$' + Math.abs(gain).toLocaleString();
-    const alloc = d.positions.map(p => p.symbol + ': ' + (p.value / (d.total_value || 1) * 100).toFixed(1) + '%').join(', ');
-    document.getElementById('dash-alloc').innerHTML = '<div style="font-size:13px;color:var(--text-secondary);line-height:1.8;">' + alloc || 'No positions' + '</div>';
-    let best = d.positions.reduce((a, b) => (a.change_percent || 0) > (b.change_percent || 0) ? a : b, d.positions[0] || {});
+    const best = d.positions.reduce((a, b) => (a.change_percent || 0) > (b.change_percent || 0) ? a : b, d.positions[0] || {});
     document.getElementById('insight-health').textContent = d.positions.length + ' positions tracked. ' + (gain >= 0 ? 'Portfolio is up +' + d.total_gain_percent.toFixed(2) + '%' : 'Portfolio is down ' + d.total_gain_percent.toFixed(2) + '%') + '.';
-    document.getElementById('insight-top').textContent = best && best.symbol ? best.symbol + ' is the top performer at ' + (best.change_percent || 0).toFixed(2) + '% ($' + (best.value || 0).toLocaleString() + ').' : 'No positions yet.';
+    document.getElementById('insight-top').textContent = best && best.symbol ? best.symbol + ' leads at ' + (best.change_percent || 0).toFixed(2) + '%.' : 'No positions yet.';
+  }).catch(() => {});
+  api('/api/portfolio/analytics').then(d => {
+    const alloc = (d.allocation || []).map(a => ({ label: a.symbol, value: a.allocation_percent }));
+    document.getElementById('dash-alloc').innerHTML = svgPieChart(alloc);
+  }).catch(() => {});
+  api('/api/portfolio/history').then(d => {
+    document.getElementById('dash-performance-chart').innerHTML = svgLineChart(d.map(p => ({ label: p.date, value: p.value })));
   }).catch(() => {});
   api('/api/expenses').then(d => {
     const total = d.reduce((s, e) => s + Math.abs(e.amount), 0);
     document.getElementById('dash-spending').textContent = '$' + total.toLocaleString(undefined, {minimumFractionDigits:2});
     document.querySelector('#dash-spending').parentElement.querySelector('.kpi-meta').textContent = d.length + ' transactions';
-    document.getElementById('insight-spend').textContent = d.length + ' transactions totaling $' + total.toLocaleString(undefined, {minimumFractionDigits:2}) + '.';
+    document.getElementById('insight-spend').textContent = d.length + ' expenses totaling $' + total.toLocaleString(undefined, {minimumFractionDigits:2}) + '.';
+    const byMonth = {};
+    d.forEach(e => { const m = String(e.date).slice(0, 7); byMonth[m] = (byMonth[m] || 0) + Math.abs(e.amount); });
+    document.getElementById('dash-monthly-chart').innerHTML = svgBarChart(Object.entries(byMonth).sort().map(([m, v]) => ({ label: m, value: v })), false);
     const tbody = document.getElementById('dash-txns');
     tbody.innerHTML = '';
     d.slice(0, 5).forEach(e => {
       const cls = e.amount >= 0 ? 'td-positive' : '';
-      tbody.innerHTML += '<tr><td class="td-mono">' + e.date + '</td><td class="td-mono ' + cls + '">' + (e.amount >= 0 ? '+' : '') + '$' + Math.abs(e.amount).toFixed(2) + '</td><td>' + e.category + '</td></tr>';
+      tbody.innerHTML += '<tr><td class="td-mono">' + escapeHtml(e.date) + '</td><td class="td-mono ' + cls + '">' + (e.amount >= 0 ? '+' : '') + '$' + Math.abs(e.amount).toFixed(2) + '</td><td>' + escapeHtml(e.category) + '</td></tr>';
     });
   }).catch(() => {});
   api('/api/goals').then(d => {
@@ -453,8 +1136,8 @@ function loadPortfolio() {
     d.positions.forEach(p => {
       const gc = p.gain_loss >= 0 ? 'td-positive' : 'td-negative';
       const cc = p.change_percent >= 0 ? 'td-positive' : 'td-negative';
-      tbody.innerHTML += '<tr><td class="td-primary">' + p.symbol + '</td><td class="td-mono">' + p.quantity + '</td><td class="td-mono">$' + (p.price || 0).toFixed(2) + '</td><td class="td-mono td-primary">$' + (p.value || 0).toLocaleString() + '</td><td class="td-mono">$' + (p.cost_basis || 0).toFixed(2) + '</td><td class="td-mono ' + gc + '">$' + (p.gain_loss || 0).toLocaleString() + '</td><td class="td-mono ' + cc + '">' + (p.change_percent >= 0 ? '+' : '') + (p.change_percent || 0).toFixed(2) + '%</td><td class="td-mono">--</td>' +
-        '<td><button class="btn btn-ghost" style="padding:2px 6px;font-size:11px;color:var(--error);" onclick="deletePosition(\'' + p.symbol + '\')">Delete</button></td></tr>';
+      tbody.innerHTML += '<tr><td class="td-primary">' + escapeHtml(p.symbol) + '</td><td class="td-mono">' + p.quantity + '</td><td class="td-mono">$' + (p.price || 0).toFixed(2) + '</td><td class="td-mono td-primary">$' + (p.value || 0).toLocaleString() + '</td><td class="td-mono">$' + (p.cost_basis || 0).toFixed(2) + '</td><td class="td-mono ' + gc + '">$' + (p.gain_loss || 0).toLocaleString() + '</td><td class="td-mono ' + cc + '">' + (p.change_percent >= 0 ? '+' : '') + (p.change_percent || 0).toFixed(2) + '%</td><td class="td-mono">--</td>' +
+        '<td><button class="btn btn-ghost" style="padding:2px 6px;font-size:11px;color:var(--error);" data-action="deletePosition" data-value="' + encodeURIComponent(p.symbol) + '">Delete</button></td></tr>';
     });
   }).catch(() => {});
   api('/api/portfolio/analytics').then(d => {
@@ -484,22 +1167,30 @@ function deletePosition(symbol) {
 }
 
 function loadSpending() {
+  loadAnomalyStatus();
   api('/api/expenses').then(d => {
     const total = d.reduce((s, e) => s + Math.abs(e.amount), 0);
     document.getElementById('spend-total').textContent = '$' + total.toLocaleString(undefined, {minimumFractionDigits:2});
     document.getElementById('spend-total-meta').textContent = 'All time';
     document.getElementById('spend-count').textContent = d.length;
     const byCat = {};
-    d.forEach(e => { byCat[e.category] = (byCat[e.category] || 0) + Math.abs(e.amount); });
+    const byMerchant = {};
+    d.forEach(e => {
+      byCat[e.category] = (byCat[e.category] || 0) + Math.abs(e.amount);
+      const merchant = e.description || 'Unspecified';
+      byMerchant[merchant] = (byMerchant[merchant] || 0) + Math.abs(e.amount);
+    });
     const sorted = Object.entries(byCat).sort((a, b) => b[1] - a[1]);
     document.getElementById('spend-top-cat').textContent = sorted[0] ? sorted[0][0] : '--';
     document.getElementById('spend-top-amt').textContent = sorted[0] ? '$' + sorted[0][1].toLocaleString() : '';
+    document.getElementById('spend-category-chart').innerHTML = svgPieChart(sorted.map(([label, value]) => ({ label, value })));
+    document.getElementById('spend-merchants-chart').innerHTML = svgBarChart(Object.entries(byMerchant).sort((a, b) => b[1] - a[1]).slice(0, 25).map(([label, value]) => ({ label, value })), true);
     const tbody = document.getElementById('expenses-table');
     tbody.innerHTML = '';
     d.forEach(e => {
       const cls = e.amount >= 0 ? 'td-positive' : '';
-      tbody.innerHTML += '<tr><td class="td-mono">' + e.date + '</td><td class="td-mono ' + cls + '">' + (e.amount >= 0 ? '+' : '') + '$' + Math.abs(e.amount).toFixed(2) + '</td><td>' + e.category + '</td><td style="color:var(--text-muted);max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + (e.description || '') + '</td>' +
-        '<td><button class="btn btn-ghost" style="padding:2px 6px;font-size:11px;color:var(--error);" onclick="deleteExpense(' + e.id + ')">Delete</button></td></tr>';
+      tbody.innerHTML += '<tr><td class="td-mono">' + escapeHtml(e.date) + '</td><td class="td-mono ' + cls + '">' + (e.amount >= 0 ? '+' : '') + '$' + Math.abs(e.amount).toFixed(2) + '</td><td>' + escapeHtml(e.category) + '</td><td style="color:var(--text-muted);max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + escapeHtml(e.description || '') + '</td>' +
+        '<td><button class="btn btn-ghost" style="padding:2px 6px;font-size:11px;color:var(--error);" data-action="deleteExpense" data-id="' + e.id + '">Delete</button></td></tr>';
     });
   }).catch(() => {});
 }
@@ -522,20 +1213,24 @@ function loadBudget() {
     }
     entries.forEach(([cat, amt]) => {
       const pct = (Math.abs(amt) / total * 100).toFixed(1);
-      container.innerHTML += '<div style="margin-bottom:var(--space-3);"><div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px;"><span>' + cat + '</span><span style="color:var(--foreground);font-weight:600;">$' + Math.abs(amt).toLocaleString(undefined, {minimumFractionDigits:2}) + ' (' + pct + '%)</span></div><div class="goal-bar"><div class="goal-fill" style="width:' + pct + '%"></div></div></div>';
+      container.innerHTML += '<div style="margin-bottom:var(--space-3);"><div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px;"><span>' + escapeHtml(cat) + '</span><span style="color:var(--foreground);font-weight:600;">$' + Math.abs(amt).toLocaleString(undefined, {minimumFractionDigits:2}) + ' (' + pct + '%)</span></div><div class="goal-bar"><div class="goal-fill" style="width:' + pct + '%"></div></div></div>';
     });
   }).catch(() => {});
 }
 
-function loadNetWorth() {
-  api('/api/portfolio').then(d => {
-    const total = d.total_value || 0;
-    document.getElementById('nw-total').textContent = '$' + total.toLocaleString(undefined, {minimumFractionDigits:2});
+async function loadNetWorth() {
+  try {
+    const d = await api('/api/net-worth/summary');
+    document.getElementById('nw-total').textContent = '$' + Number(d.net_worth || 0).toLocaleString(undefined, {minimumFractionDigits:2});
     const bd = document.getElementById('nw-breakdown');
     bd.innerHTML = '';
-    d.positions.forEach(p => {
-      bd.innerHTML += '<div class="breakdown-item"><div class="breakdown-value" style="color:var(--primary)">$' + (p.value || 0).toLocaleString() + '</div><div class="breakdown-label">' + p.symbol + '</div></div>';
+    [['Cash', d.cash], ['Investments', d.investments], ['Real Estate', d.real_estate], ['Retirement', d.retirement], ['Other', d.other]].forEach(([label, value]) => {
+      bd.innerHTML += '<div class="breakdown-item"><div class="breakdown-value" style="color:var(--primary)">$' + Number(value || 0).toLocaleString(undefined, {minimumFractionDigits:2}) + '</div><div class="breakdown-label">' + escapeHtml(label) + '</div></div>';
     });
+    await api('/api/net-worth/snapshot', { method:'POST' });
+  } catch (e) {}
+  api('/api/net-worth').then(rows => {
+    document.getElementById('nw-history-chart').innerHTML = svgLineChart(rows.slice().reverse().map(r => ({ label: r.date, value: r.total_value })));
   }).catch(() => {});
 }
 
@@ -549,7 +1244,7 @@ function loadGoals() {
     }
     d.forEach(g => {
       const pct = g.target > 0 ? Math.min(100, (g.current / g.target) * 100) : 0;
-      grid.innerHTML += '<div class="goal-card"><div class="goal-header"><span class="goal-name">' + g.name + '</span><span class="goal-amount">$' + (g.current || 0).toLocaleString() + ' / $' + (g.target || 0).toLocaleString() + '</span></div><div class="goal-bar"><div class="goal-fill" style="width:' + pct + '%"></div></div><div class="goal-meta"><span>' + pct.toFixed(0) + '% complete</span><button class="btn btn-ghost" style="padding:1px 8px;font-size:11px;" onclick="updateGoal(\'' + g.name + '\')">Update</button></div></div>';
+      grid.innerHTML += '<div class="goal-card"><div class="goal-header"><span class="goal-name">' + escapeHtml(g.name) + '</span><span class="goal-amount">$' + (g.current || 0).toLocaleString() + ' / $' + (g.target || 0).toLocaleString() + '</span></div><div class="goal-bar"><div class="goal-fill" style="width:' + pct + '%"></div></div><div class="goal-meta"><span>' + pct.toFixed(0) + '% complete</span><button class="btn btn-ghost" style="padding:1px 8px;font-size:11px;" data-action="updateGoal" data-value="' + encodeURIComponent(g.name) + '">Update</button></div></div>';
     });
   }).catch(() => {});
 }
@@ -567,20 +1262,20 @@ function uploadCSV(kind, input) {
   if (!file) return;
   const status = document.getElementById('import-status');
   status.style.display = 'block';
-  status.innerHTML = 'Uploading...';
+  status.textContent = 'Uploading...';
   status.style.color = 'var(--text-muted)';
   const form = new FormData();
   form.append('file', file);
   fetch('/api/import/' + kind, { method:'POST', body:form })
     .then(r => r.ok ? r.json() : r.json().then(e => { throw new Error(e.detail || 'Import failed'); }))
     .then(d => {
-      status.innerHTML = 'Imported ' + d.imported + ' ' + kind + ' row(s).';
+      status.textContent = 'Imported ' + d.imported + ' ' + kind + ' row(s).';
       status.style.color = 'var(--primary)';
       input.value = '';
       loadDashboard();
     })
     .catch(e => {
-      status.innerHTML = 'Error: ' + e.message;
+      status.textContent = 'Error: ' + e.message;
       status.style.color = 'var(--error)';
       input.value = '';
     });

@@ -38,9 +38,9 @@ class SettingsScreen(Screen):
     def compose(self) -> ComposeResult:
         yield Header()
         with Vertical():
-            yield Label("⚙️ Settings", id="title")
+            yield Label(" Settings", id="title")
             yield Label("", id="info")
-            yield Label("🔔 Alerts", id="alerts_label")
+            yield Label(" Alerts", id="alerts_label")
             yield Switch(value=False, id="alerts_toggle")
             yield Label("", id="alerts_status")
             yield Label("", id="channels_label")

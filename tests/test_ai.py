@@ -119,12 +119,12 @@ def test_nlqueries_spending(conn):
     from jade.ai.queries import NLQueries
 
     conn.execute(
-        "INSERT INTO expenses (date, amount, category, description) "
-        "VALUES ('2024-06-01', 50.0, 'Food', 'Pizza')"
+        "INSERT INTO transactions (date, amount, type, category, description) "
+        "VALUES ('2024-06-01', -50.0, 'expense', 'Food', 'Pizza')"
     )
     conn.execute(
-        "INSERT INTO expenses (date, amount, category, description) "
-        "VALUES ('2024-06-02', 30.0, 'Transport', 'Uber')"
+        "INSERT INTO transactions (date, amount, type, category, description) "
+        "VALUES ('2024-06-02', -30.0, 'expense', 'Transport', 'Uber')"
     )
     conn.commit()
     queries = NLQueries(conn)
@@ -138,12 +138,12 @@ def test_nlqueries_spending_all_categories(conn):
     from jade.ai.queries import NLQueries
 
     conn.execute(
-        "INSERT INTO expenses (date, amount, category) "
-        "VALUES ('2024-06-01', 50.0, 'Food')"
+        "INSERT INTO transactions (date, amount, type, category) "
+        "VALUES ('2024-06-01', -50.0, 'expense', 'Food')"
     )
     conn.execute(
-        "INSERT INTO expenses (date, amount, category) "
-        "VALUES ('2024-06-02', 30.0, 'Transport')"
+        "INSERT INTO transactions (date, amount, type, category) "
+        "VALUES ('2024-06-02', -30.0, 'expense', 'Transport')"
     )
     conn.commit()
     queries = NLQueries(conn)

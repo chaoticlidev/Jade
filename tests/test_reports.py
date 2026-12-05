@@ -39,10 +39,12 @@ def test_monthly_spending(conn):
     from jade.reports import ReportGenerator
 
     conn.execute(
-        "INSERT INTO expenses (date, amount, category) VALUES ('2024-06-01', 50.0, 'Food')"
+        "INSERT INTO transactions (date, amount, type, category) "
+        "VALUES ('2024-06-01', -50.0, 'expense', 'Food')"
     )
     conn.execute(
-        "INSERT INTO expenses (date, amount, category) VALUES ('2024-06-02', 30.0, 'Transport')"
+        "INSERT INTO transactions (date, amount, type, category) "
+        "VALUES ('2024-06-02', -30.0, 'expense', 'Transport')"
     )
     conn.commit()
     gen = ReportGenerator(conn)
@@ -78,10 +80,12 @@ def test_tax_summary(conn):
     from jade.reports import ReportGenerator
 
     conn.execute(
-        "INSERT INTO expenses (date, amount, category) VALUES ('2024-06-01', 5000.0, 'Medical')"
+        "INSERT INTO transactions (date, amount, type, category) "
+        "VALUES ('2024-06-01', -5000.0, 'expense', 'Medical')"
     )
     conn.execute(
-        "INSERT INTO expenses (date, amount, category) VALUES ('2024-06-02', 2000.0, 'Charity')"
+        "INSERT INTO transactions (date, amount, type, category) "
+        "VALUES ('2024-06-02', -2000.0, 'expense', 'Charity')"
     )
     conn.commit()
     gen = ReportGenerator(conn)

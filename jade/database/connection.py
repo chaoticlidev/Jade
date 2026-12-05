@@ -1,35 +1,37 @@
-"""Database connection helpers for Jade.
+"""Database connection helpers and schema initialization for Jade.
 
-Supports SQLCipher (via ``pysqlcipher3``) when a passphrase is configured,
-falling back to the standard ``sqlite3`` module otherwise.
+When a passphrase is configured, SQLCipher is required. A missing SQLCipher
+driver raises an error instead of silently falling back to an unencrypted
+database, which would expose financial data without the user's knowledge.
 """
 from __future__ import annotations
 
-import os
+import sqlite3
 from pathlib import Path
 
 
-def get_connection(db_path: str, passphrase: str = ""):
-    """Open a SQLite connection.
+class DatabaseEncryptionError(RuntimeError):
+    """Raised when an encrypted database is requested but unavailable."""
 
-    Uses pysqlcipher3 when *passphrase* is provided and the driver is
-    installed; otherwise falls back to the standard library ``sqlite3``.
-    """
+
+def get_connection(db_path: str, passphrase: str = ""):
+    """Open a SQLite connection, using SQLCipher when a passphrase is set."""
     Path(db_path).parent.mkdir(parents=True, exist_ok=True)
 
     if passphrase:
         try:
             from pysqlcipher3 import dbapi2 as sqlcipher
-
-            conn = sqlcipher.connect(db_path)
-            conn.execute("PRAGMA key = ?", (passphrase,))
-            conn.execute("PRAGMA cipher_compatibility = 3")
-            return conn
-        except ImportError:
-            # Fall back to plaintext sqlite3 if SQLCipher isn't available.
-            pass
-
-    import sqlite3
+        except ImportError as exc:  # pragma: no cover - depends on local install
+            raise DatabaseEncryptionError(
+                "A database passphrase is configured but pysqlcipher3 is not "
+                "installed. Install SQLCipher support or remove the passphrase."
+            ) from exc
+        conn = sqlcipher.connect(db_path)
+        # Parameterized key avoids SQL injection through the passphrase.
+        conn.execute("PRAGMA key = ?", (passphrase,))
+        conn.execute("PRAGMA cipher_compatibility = 3")
+        conn.row_factory = sqlite3.Row
+        return conn
 
     conn = sqlite3.connect(db_path, check_same_thread=False)
     conn.row_factory = sqlite3.Row
@@ -39,21 +41,7 @@ def get_connection(db_path: str, passphrase: str = ""):
 
 
 def init_schema(conn) -> None:
-    """Create all tables and the schema version marker if missing."""
-    from .models import SCHEMA_VERSION, SCHEMA_STATEMENTS
+    """Create the current schema and migrate any beta database in place."""
+    from .migration import migrate
 
-    conn.execute(
-        """
-        CREATE TABLE IF NOT EXISTS schema_version (
-            version INTEGER PRIMARY KEY
-        )
-        """
-    )
-    cur = conn.execute("SELECT version FROM schema_version")
-    row = cur.fetchone()
-    if row is None:
-        conn.execute("INSERT INTO schema_version (version) VALUES (?)", (SCHEMA_VERSION,))
-
-    for statement in SCHEMA_STATEMENTS:
-        conn.execute(statement)
-    conn.commit()
+    migrate(conn)

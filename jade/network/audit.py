@@ -15,7 +15,7 @@ from __future__ import annotations
 
 from pathlib import Path
 from typing import Optional
-from urllib.parse import urlparse, urlencode, parse_qs
+from urllib.parse import urlparse
 
 import requests
 
@@ -25,41 +25,37 @@ ALLOWED_DOMAINS = [
     "query1.finance.yahoo.com",
     "query2.finance.yahoo.com",
     "query3.finance.yahoo.com",
+    "finance.yahoo.com",
     "www.alphavantage.co",
     "api.alphavantage.co",
     "api.telegram.org",
     "discord.com",
+    "api.openai.com",
+    "openrouter.ai",
+    "api.anthropic.com",
+    "api.deepseek.com",
+    "integrate.api.nvidia.com",
+    "open.bigmodel.cn",
+    "api.moonshot.cn",
+    "dashscope.aliyuncs.com",
+    "api.mistral.ai",
+    "generativelanguage.googleapis.com",
+    "api.groq.com",
+    "api.ant-ling.com",
+    "api.frankfurter.dev",
+    "api.exchangerate.fun",
     "localhost",
     "127.0.0.1",
 ]
-
-_SECRET_PARAMS = ("apikey", "api_key", "key", "token")
 
 DEFAULT_AUDIT_LOG_PATH = Path.home() / ".jade" / "network_audit.log"
 
 
 def _redact_url(url: str) -> str:
-    """Redact secrets (API keys, bot tokens) from a URL before logging."""
-    try:
-        parsed = urlparse(url)
-        qs = parse_qs(parsed.query, keep_blank_values=True)
-        changed = False
-        for secret in _SECRET_PARAMS:
-            if secret in qs:
-                qs[secret] = ["[REDACTED]"]
-                changed = True
-        path = parsed.path
-        if path.startswith("/bot") and ":" in path[4:]:
-            token = path[4:].split("/")[0]
-            path = path.replace(token, "[REDACTED]", 1)
-            changed = True
-        if changed:
-            new_query = urlencode(qs, doseq=True)
-            parsed = parsed._replace(path=path, query=new_query)
-            return parsed.geturl()
-        return url
-    except Exception:
-        return url
+    """Redact every query parameter except a small known-safe allowlist."""
+    from ..redaction import redact_url
+
+    return redact_url(url)
 
 
 def _is_allowed(domain: Optional[str]) -> bool:

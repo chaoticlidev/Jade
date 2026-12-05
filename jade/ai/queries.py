@@ -18,9 +18,9 @@ class NLQueries:
             m = re.search(r"last month|(\d{4}-\d{2})", q)
             month = m.group(1) if m and "-" in (m.group(1) or "") else None
             cur = self.conn.execute(
-                "SELECT category, SUM(amount) FROM expenses "
-                + ("WHERE date LIKE ? " if month else "")
-                + "GROUP BY category ORDER BY SUM(amount) DESC",
+                "SELECT category, -SUM(amount) FROM transactions "
+                + ("WHERE type='expense' AND date LIKE ? " if month else "WHERE type='expense' ")
+                + "GROUP BY category ORDER BY -SUM(amount) DESC",
                 (f"{month}%",) if month else (),
             )
             rows = cur.fetchall()

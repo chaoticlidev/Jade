@@ -76,11 +76,12 @@ def test_import_expenses_csv(conn, tmp_path):
     )
     count = import_expenses_csv(conn, str(csv_file))
     assert count == 2
-    cur = conn.execute("SELECT date, amount, category FROM expenses")
+    cur = conn.execute("SELECT date, amount, type, category FROM transactions")
     rows = cur.fetchall()
     assert len(rows) == 2
     assert rows[0]["date"] == "2024-06-01"
-    assert rows[0]["amount"] == 50.0
+    assert rows[0]["amount"] == -50.0
+    assert rows[0]["type"] == "expense"
     assert rows[0]["category"] == "Food"
 
 

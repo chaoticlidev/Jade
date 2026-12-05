@@ -12,6 +12,10 @@ a = Analysis(
     ],
     hiddenimports=[
         'jade.database',
+        'jade.security',
+        'jade.logging_setup',
+        'keyring',
+        'structlog',
         'jade.portfolio',
         'jade.data.providers',
         'jade.tui',

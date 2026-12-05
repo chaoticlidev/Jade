@@ -19,7 +19,7 @@ class DashboardScreen(Screen):
     def compose(self) -> ComposeResult:
         yield Header()
         with Vertical():
-            yield Label("💎 Jade — Dashboard", id="title")
+            yield Label("Jade - Dashboard", id="title")
             yield Label("", id="total")
             yield Sparkline([], id="spark")
             yield DataTable(id="positions")
@@ -37,7 +37,7 @@ class DashboardScreen(Screen):
         value = store.value()
         gain = value["total_gain"]
         gain_pct = value["total_gain_percent"]
-        direction = "↑" if gain >= 0 else "↓"
+        direction = "+" if gain >= 0 else "-"
         color = "green" if gain >= 0 else "red"
         self.query_one("#total", Label).update(
             f"Total: [bold]${value['total_value']:,.2f}[/]  "

@@ -3,8 +3,11 @@ from __future__ import annotations
 
 
 def test_schema_version_created(conn):
+    from jade.database.models import SCHEMA_VERSION
+
     cur = conn.execute("SELECT version FROM schema_version")
-    assert cur.fetchone()[0] == 1
+    assert cur.fetchone()[0] == SCHEMA_VERSION
+    assert SCHEMA_VERSION == 3
 
 
 def test_position_crud(conn):
