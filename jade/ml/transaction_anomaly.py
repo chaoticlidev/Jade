@@ -145,9 +145,11 @@ class TransactionAnomalyDetector:
     ) -> dict[str, Any]:
         try:
             from sklearn.ensemble import IsolationForest
-        except ImportError as exc:  # pragma: no cover - depends on optional extra
+        except ImportError as exc:  # pragma: no cover - scikit-learn is a core dependency
             raise ImportError(
-                "Transaction anomaly training requires scikit-learn. Install the 'ml' extra."
+                "Transaction anomaly training requires scikit-learn. Run "
+                "'pip install -e .' in the active interpreter; scikit-learn is "
+                "a core dependency."
             ) from exc
 
         cutoff = (self._now() - timedelta(days=lookback_days)).strftime("%Y-%m-%d")

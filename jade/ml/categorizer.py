@@ -25,9 +25,10 @@ def _require_sklearn():
     try:
         from sklearn.feature_extraction.text import TfidfVectorizer
         from sklearn.naive_bayes import MultinomialNB
-    except ImportError as exc:  # pragma: no cover - depends on optional extra
+    except ImportError as exc:  # pragma: no cover - scikit-learn is a core dependency
         raise ImportError(
-            "Categorizer training requires scikit-learn. Install the 'ml' extra."
+            "Categorizer training requires scikit-learn. Run 'pip install -e .' "
+            "in the active interpreter; scikit-learn is a core dependency."
         ) from exc
     return TfidfVectorizer, MultinomialNB
 
@@ -133,14 +134,29 @@ class ExpenseCategorizer:
     def train(
         self, conn: sqlite3.Connection | None = None, force: bool = False
     ) -> dict[str, Any]:
-        """Fit the model on labeled expenses, if enough labels exist."""
+        """Fit the model on labeled expenses, if enough labels exist.
+
+        ``force=True`` bypasses the ``MIN_TRAIN_ROWS`` floor (the CLI retrain
+        command passes it, so an explicit retrain always fits when it can).
+        A forced fit still needs at least 2 rows spanning at least 2
+        categories, which is the minimum MultinomialNB can learn a boundary
+        from.
+        """
         connection = conn or self.conn
         if connection is None:
             return {"error": "A database connection is required for training."}
         rows = self._labeled_rows(connection)
-        if len(rows) < self.MIN_TRAIN_ROWS:
+        if not force and len(rows) < self.MIN_TRAIN_ROWS:
             return {
                 "error": f"Not enough labeled expenses (need >= {self.MIN_TRAIN_ROWS}).",
+                "samples": len(rows),
+            }
+        if force and (len(rows) < 2 or len({category for _, category in rows}) < 2):
+            return {
+                "error": (
+                    "Not enough labeled expenses to force training "
+                    "(need >= 2 rows across >= 2 categories)."
+                ),
                 "samples": len(rows),
             }
         TfidfVectorizer, MultinomialNB = _require_sklearn()

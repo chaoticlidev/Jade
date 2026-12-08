@@ -34,11 +34,11 @@ The importer reads rows in batches of 1000 and inserts each batch inside a savep
 
 ## Categorizer is not trained
 
-Fresh installations use 77 seed rules. The model trains when at least 20 expense rows carry a real category and retrains after 50 new labels. Run `jade ml status` to see the label count, then `jade ml retrain categorizer`. Training requires the `ml` extra.
+Fresh installations use 77 seed rules. The model trains when at least 20 expense rows carry a real category and retrains after 50 new labels. Run `jade ml status` to see the label count, then `jade ml retrain categorizer`. The explicit retrain command can fit smaller sets (at least 2 rows spanning at least 2 categories), with 20 or more rows recommended. Training uses scikit-learn, part of a normal install; if it is missing from the active interpreter, run `pip install -e .` there.
 
 ## Anomaly model is missing
 
-`jade ml retrain volume-anomaly --symbol AAPL` needs at least 10 price-history rows for the symbol within the past year. The transaction anomaly detector uses one year of expense transactions and reports anomalies from amount, date, and category features.
+`jade ml retrain volume-anomaly --symbol AAPL` needs at least 10 price-history rows for the symbol within the past year. The transaction anomaly detector uses one year of expense transactions and reports anomalies from amount, date, and category features; train it from the CLI with `jade ml retrain transaction-anomaly`. `jade ml status` shows the state of the categorizer, the transaction detector, and every trained volume symbol.
 
 ## Metrics show no data
 

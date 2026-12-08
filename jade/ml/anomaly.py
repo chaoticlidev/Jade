@@ -76,8 +76,15 @@ class VolumeAnomalyDetector:
 
         Returns a summary dict with sample count, anomaly threshold, etc.
         """
-        import numpy as np
-        from sklearn.ensemble import IsolationForest
+        try:
+            import numpy as np
+            from sklearn.ensemble import IsolationForest
+        except ImportError as exc:  # pragma: no cover - scikit-learn is a core dependency
+            raise ImportError(
+                "Volume anomaly training requires scikit-learn. Run "
+                "'pip install -e .' in the active interpreter; scikit-learn is "
+                "a core dependency."
+            ) from exc
 
         # Filter out NaN / zero / negative volumes
         clean = [v for v in historical_volumes if v and not math.isnan(v) and v > 0]

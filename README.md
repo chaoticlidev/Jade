@@ -177,6 +177,8 @@ All financial data stays in `~/.jade/jade.db`. Structured logs go to `~/.jade/lo
 | [CLI commands](./docs/cli_commands.md) | Reference for every CLI command |
 | [Troubleshooting](./docs/troubleshooting.md) | Common failures and how to resolve them |
 | [Architecture](./docs/ARCHITECTURE.md) | Components, data flow, and storage layout |
+| [Expense Classification](./docs/expense-classification.md) | Seed rules, TF-IDF and Naive Bayes categorisation |
+| [Isolation Forest](./docs/isolation-forest.md) | Transaction and volume anomaly detection |
 
 ## Project structure
 

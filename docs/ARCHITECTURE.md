@@ -65,7 +65,7 @@ The registry contains 12 read-only tools covering net worth, transaction history
 
 Seed rules provide 77 keyword mappings for cold-start categorization. `ExpenseCategorizer` trains TF-IDF plus MultinomialNB once 20 labeled expenses exist and retrains after 50 new labels. It uses seed rules whenever confidence is below 0.6.
 
-`TransactionAnomalyDetector` trains an Isolation Forest on one year of expense transactions using amount, day of week, month, and one-hot category features. A DataFrame gives the estimator real feature names, and inference aligns its vector to `feature_names_in_`. `VolumeAnomalyDetector` and `train_volume_anomaly` handle volume anomalies from price history.
+`TransactionAnomalyDetector` trains an Isolation Forest on one year of expense transactions using amount, day of week, month, and one-hot category features. A DataFrame gives the estimator real feature names, and inference aligns its vector to `feature_names_in_`. `VolumeAnomalyDetector` and `train_volume_anomaly` handle volume anomalies from price history. See [Expense Classification](./expense-classification.md) and [Isolation Forest](./isolation-forest.md) for implementation detail, configuration, and limits. The CLI trains all three models (`jade ml retrain categorizer`, `jade ml retrain transaction-anomaly`, `jade ml retrain volume-anomaly --symbol SYMBOL`), and `jade ml status` reports the state of each, including the trained volume symbols.
 
 ## Interfaces
 

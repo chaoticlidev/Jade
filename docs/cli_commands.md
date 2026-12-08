@@ -60,8 +60,9 @@ Every command is available through `jade`. Run `jade --help` for the current par
 | --- | --- |
 | `jade tui` | Launch the Textual terminal dashboard. |
 | `jade web` | Launch the FastAPI web dashboard on `127.0.0.1:8000`. |
-| `jade ml status` | Show categorizer training state and seed rule count. |
-| `jade ml retrain categorizer` | Train the categorizer on labeled expenses. Needs 20 labels. |
+| `jade ml status` | Show categorizer state and seed rule count, transaction anomaly state, and trained volume symbols. |
+| `jade ml retrain categorizer` | Train the categorizer on labeled expenses. 20 or more labels recommended; an explicit retrain fits smaller sets when at least 2 rows span at least 2 categories. |
+| `jade ml retrain transaction-anomaly` | Train the transaction Isolation Forest on the past year of expenses. Needs at least 10 clean expense rows. |
 | `jade ml retrain volume-anomaly --symbol SYMBOL` | Train a volume anomaly model from stored price history. |
 | `jade train-anomaly --symbol SYMBOL [--period 1y]` | Train a volume anomaly model from provider history. |
 

@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 import sys
+from pathlib import Path
 
 from .cli import (
     build_context,
@@ -76,6 +77,18 @@ def _handle_ml(args) -> int:
         categorizer = ExpenseCategorizer(conn=conn)
 
         if args.ml_action == "retrain":
+            if args.model == "transaction-anomaly":
+                from .ml.transaction_anomaly import TransactionAnomalyDetector
+
+                result = TransactionAnomalyDetector().train(conn)
+                if "error" in result:
+                    print(f"Retrain failed: {result['error']}", file=sys.stderr)
+                    return 1
+                print(
+                    f"Trained transaction anomaly model on {result['samples']} "
+                    f"expenses across {len(result['categories'])} categories."
+                )
+                return 0
             if args.model == "volume-anomaly":
                 if not args.symbol:
                     print("Volume training requires --symbol", file=sys.stderr)
@@ -108,6 +121,27 @@ def _handle_ml(args) -> int:
         print(f"Retrain needed: {status['needs_retrain']}")
         print(f"Confidence threshold: {status['confidence_threshold']}")
         print(f"Seed rules: {status['seed_rules']}")
+
+        from .ml.transaction_anomaly import TransactionAnomalyDetector
+
+        tx_status = TransactionAnomalyDetector().status()
+        ceiling = tx_status["amount_ceiling"]
+        print(f"Transaction anomaly trained: {tx_status['trained']}")
+        print(f"Transaction anomaly categories: {len(tx_status['categories'])}")
+        print(
+            "Transaction anomaly amount ceiling: "
+            f"{ceiling if ceiling is not None else 'n/a'}"
+        )
+
+        models_dir = Path.home() / ".jade" / "models"
+        volume_symbols = sorted(
+            path.stem.removeprefix("volume_anomaly_")
+            for path in models_dir.glob("volume_anomaly_*.pkl")
+        )
+        print(
+            "Volume anomaly models: "
+            f"{', '.join(volume_symbols) if volume_symbols else 'none'}"
+        )
         return 0
     except ImportError as exc:
         print(f"ML unavailable: {exc}", file=sys.stderr)
@@ -515,7 +549,9 @@ def main(argv: list[str] | None = None) -> int:
     p_ml = sub.add_parser("ml", help="Train and inspect local ML models")
     ml_sub = p_ml.add_subparsers(dest="ml_action", required=True)
     p_retrain = ml_sub.add_parser("retrain", help="Retrain a model on local data")
-    p_retrain.add_argument("model", choices=["categorizer", "volume-anomaly"])
+    p_retrain.add_argument(
+        "model", choices=["categorizer", "transaction-anomaly", "volume-anomaly"]
+    )
     p_retrain.add_argument("--symbol", default=None, help="Symbol for volume-anomaly")
     ml_sub.add_parser("status", help="Show local ML model status")
 

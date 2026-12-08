@@ -48,6 +48,30 @@ def test_needs_twenty_labels_to_train(conn, tmp_path):
     assert categorizer.is_trained is False
 
 
+def test_force_trains_below_twenty_labels(conn, tmp_path):
+    pytest.importorskip("sklearn")
+    _label(conn, "grocery store milk", "Groceries", 2)
+    _label(conn, "uber ride downtown", "Transport", 2)
+    categorizer = ExpenseCategorizer(
+        conn=conn, model_path=tmp_path / "cat.pkl", allow_external=True
+    )
+    result = categorizer.train(force=True)
+    assert result["trained"] is True
+    assert result["samples"] == 4
+    assert result["forced"] is True
+    assert categorizer.is_trained is True
+
+
+def test_force_still_needs_two_categories(conn, tmp_path):
+    _label(conn, "grocery store milk", "Groceries", 10)
+    categorizer = ExpenseCategorizer(
+        conn=conn, model_path=tmp_path / "cat.pkl", allow_external=True
+    )
+    result = categorizer.train(force=True)
+    assert "error" in result
+    assert categorizer.is_trained is False
+
+
 def test_trains_and_predicts_after_twenty_labels(conn, tmp_path):
     pytest.importorskip("sklearn")
     _label(conn, "grocery store milk", "Groceries", 10)

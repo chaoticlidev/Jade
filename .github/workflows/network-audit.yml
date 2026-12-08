@@ -66,7 +66,11 @@ jobs:
           WARNINGS=0
 
           # Scan ALL .py files (including tests/ — tests may mock or assert
-          # on URLs and we still want to audit them for awareness).
+          # on URLs and we still want to audit them for awareness). However,
+          # test fixtures intentionally use fake or blocked hosts (evil.com,
+          # *.test, attacker.example, testserver) to verify that blocking
+          # works, so URLs under tests/ are reported as warnings below,
+          # never as violations. Only shipped code can fail this check.
           for file in $(find . -name "*.py" \
             -not -path "./.venv/*" \
             -not -path "./.git/*" \
@@ -93,10 +97,17 @@ jobs:
                 done
 
                 if [ "$FOUND" -eq 0 ]; then
-                  echo "❌ NON-WHITELISTED DOMAIN: $file"
-                  echo "   $line"
-                  echo "   Domain: $DOMAIN"
-                  VIOLATIONS=$((VIOLATIONS + 1))
+                  if [[ "$file" == ./tests/* ]]; then
+                    echo "⚠️  NON-WHITELISTED DOMAIN IN TEST FIXTURE (awareness only): $file"
+                    echo "   $line"
+                    echo "   Domain: $DOMAIN"
+                    WARNINGS=$((WARNINGS + 1))
+                  else
+                    echo "❌ NON-WHITELISTED DOMAIN: $file"
+                    echo "   $line"
+                    echo "   Domain: $DOMAIN"
+                    VIOLATIONS=$((VIOLATIONS + 1))
+                  fi
                 fi
               done <<< "$HARD_URLS"
             fi
@@ -118,7 +129,7 @@ jobs:
           done
 
           echo ""
-          echo "📋 Summary: $VIOLATIONS violation(s), $WARNINGS warning(s) (dynamic URLs — check manually)"
+          echo "📋 Summary: $VIOLATIONS violation(s), $WARNINGS warning(s) (dynamic URLs and test fixtures — check manually)"
 
           if [ "$VIOLATIONS" -gt 0 ]; then
             echo ""
@@ -126,8 +137,8 @@ jobs:
             echo "   Add the domain to jade/network/audit.py ALLOWED_DOMAINS if legitimate."
             exit 1
           else
-            echo "✅ No data exfiltration detected — all hardcoded URLs target whitelisted domains."
+            echo "✅ No data exfiltration detected — no non-whitelisted domains in shipped code."
             if [ "$WARNINGS" -gt 0 ]; then
-              echo "   ℹ️  $WARNINGS dynamic network call(s) found — verify they are routed through AuditedSession."
+              echo "   ℹ️  $WARNINGS warning(s) found — verify dynamic calls are routed through AuditedSession; test-fixture warnings need no action."
             fi
           fi

@@ -66,7 +66,7 @@ class AnomalyScreen(Screen):
                         f"Trained on {result['samples']} transactions"
                     )
             except ImportError:
-                status.update("Not available: install the ml extra")
+                status.update("Not available: install scikit-learn (pip install -e .)")
         else:
             status.update("Isolation Forest trained")
 
